@@ -32,10 +32,11 @@ local ROW_GAP       = 1
 local SCROLL_ROWS   = 2 -- rows moved per mouse wheel notch
 local FONT          = addonMods.defaultFont
 local BAR_TEXTURE   = addonMods.defaultTexture
-local FONT_FLAGS    = 'OUTLINE, SLUG'
 local FONT_SIZE     = 12
 local ICON_ZOOM     = 0.3 -- crops Blizzard's icon border (tune if needed)
 local DEFAULT_POS   = {point = 'CENTER', relativePoint = 'CENTER', x = -600, y = 100}
+local FONT_FLAGS    = 'OUTLINE, SLUG'
+---@cast FONT_FLAGS string
 
 local COUNT_COL_W   = 26 -- right aligned "count" column
 local CPM_COL_W     = 34 -- right aligned "cpm" column

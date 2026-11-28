@@ -1,6 +1,7 @@
 ## Interface: 120105
 ## Title: AddonMods
 ## OptionalDeps: Dominos, BasicMinimap, BigWigs, TipTac, Grid2, EllesmereUI, EllesmereUICooldownManager, ExwindTools, EXBoss, RCLootCouncil, NorthernSkyRaidTools
+## SavedVariables: SpellCounterDB
 ## SavedVariablesPerCharacter: combatStartTime, currentEncounter
 
 # Core
@@ -104,6 +105,8 @@ WeakAuras\Texts\Druid\Form.lua
 
 WeakAuras\Texts\Priest\Form.lua
 WeakAuras\Texts\Priest\PIReminder.lua
+
+WeakAuras\Texts\Warlock\BurningRush.lua
 
 # Unit Frames
 UnitFrames\EUIDispelBorder.lua
