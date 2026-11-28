@@ -4,8 +4,14 @@ local _, addonMods = ...
 local texture = addonMods.defaultTexture
 local font    = addonMods.defaultFont
 
-local AFFIX_CD  = 75
-local CAST_TIME = 3
+local AFFIX_CD    = 75
+local CAST_TIME   = 3
+local AFFIX_NAMES = {
+	[160] = 'Heal Absorb', 	-- Devour
+	[148] = 'CC Orbs', 			-- Ascendant
+	[158] = 'Kill Add',		 	-- Voidbound
+	[162] = 'Touch Orbs', 	-- Pulsar
+}
 
 local active      = false
 local delaying    = false
@@ -80,22 +86,6 @@ local AffixTimerBar = addonMods.NewBar({
 	},
 })
 
-local AFFIX_NAMES = {
-	[160] = 'Heal Absorb', 	-- Devour
-	[148] = 'CC Orbs', 			-- Ascendant
-	[158] = 'Kill Add',		 	-- Voidbound
-	[162] = 'Touch Orbs', 	-- Pulsar
-}
-local affixes = C_MythicPlus.GetCurrentAffixes()
-for _, affixData in ipairs(affixes) do
-	local affixId   = affixData.id
-	local affixName = AFFIX_NAMES[affixId]
-	if affixName then
-		AffixTimerBar.texts.name:SetText(affixName)
-		break
-	end
-end
-
 AffixTimerBar.texts.duration:ClearAllPoints()
 AffixTimerBar.texts.duration:SetPoint('RIGHT', AffixTimerBar.texts.totalDuration, 'LEFT', 3, 0)
 AffixTimerBar.texts.totalDuration:SetText('/' .. '1:15')
@@ -107,6 +97,21 @@ AffixTimerBar:SetAlpha(0)
 if AffixTimerBar.Spark then
 	AffixTimerBar.Spark:ClearAllPoints()
 	AffixTimerBar.Spark:SetPoint('CENTER', AffixTimerBar:GetStatusBarTexture(), 'RIGHT', 0, 0)
+end
+
+local function setAffix()
+	-- Affix data is not ready on 1st login
+	local affixes = C_MythicPlus.GetCurrentAffixes()
+	if not affixes then return end
+
+	for _, affixData in ipairs(affixes) do
+		local affixId   = affixData.id
+		local affixName = AFFIX_NAMES[affixId]
+		if affixName then
+			AffixTimerBar.texts.name:SetText(affixName)
+			break
+		end
+	end
 end
 
 ---@param time number
@@ -270,3 +275,4 @@ end
 
 -- Event Registration
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', checkState)
+addonMods.RegisterEventHandler('MYTHIC_PLUS_CURRENT_AFFIX_UPDATE', setAffix)
