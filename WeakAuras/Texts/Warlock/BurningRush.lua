@@ -29,8 +29,22 @@ statusGroup:AddMember(BurningRushText, 3)
 local formPulse = addonMods.CreatePulse(BurningRushText, 0.5, FLASH_COLOR, 1)
 
 ---@param spellId number
-local function checkBR(_, spellId)
+local function showBR(_, spellId)
   if spellId ~= 111400 then return end
+
+	BurningRushText:Show()
+	addonMods.AddPulse(formPulse)
+end
+
+---@param spellId number
+local function hideBR(_, spellId)
+  if spellId ~= 111400 then return end
+
+	BurningRushText:Hide()
+	addonMods.RemovePulse(formPulse)
+end
+
+local function checkBR()
   local isActive = C_UnitAuras.GetPlayerAuraBySpellID(BR_SPELL_ID) ~= nil
 
 	BurningRushText:SetShown(isActive)
@@ -42,6 +56,6 @@ local function checkBR(_, spellId)
 end
 
 -- Event Registration
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', function() checkBR(nil, 111400) end)
-addonMods.RegisterEventHandler('SPELL_ACTIVATION_OVERLAY_GLOW_SHOW', checkBR)
-addonMods.RegisterEventHandler('SPELL_ACTIVATION_OVERLAY_GLOW_HIDE', checkBR)
+addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', checkBR)
+addonMods.RegisterEventHandler('SPELL_ACTIVATION_OVERLAY_GLOW_SHOW', showBR)
+addonMods.RegisterEventHandler('SPELL_ACTIVATION_OVERLAY_GLOW_HIDE', hideBR)
