@@ -92,8 +92,9 @@ local function refresh()
     end
 
     local duration = C_LossOfControl.GetActiveLossOfControlDuration('player', index)
+    local hasTimer = duration ~= nil and not duration:IsZero()
 
-    if duration then
+    if hasTimer then
       LossLabel:SetText((locData.displayText or '') .. ' - ')
       DurationBinding:SetDuration(duration)
       DurationBinding:SetEnabled(true)
@@ -103,7 +104,7 @@ local function refresh()
       LossDuration:SetText('')
     end
 
-    layout(duration ~= nil)
+    layout(hasTimer)
 
     -- On show, must set alpha before pulse
     LossLabel:SetAlpha(1)
