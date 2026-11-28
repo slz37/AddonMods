@@ -42,8 +42,13 @@ bisList['DEMONHUNTER'] = {
 	['Jan\'thrazet, the Soul Fang'] = {['id'] = {271092}, ['track'] = '344', 		['equipped'] = false, ['slot'] = 'MH',  	    ['note'] = '', ['isSet'] = false},
 	['Baleful Hexblade'] 						= {['id'] = {268211}, ['track'] = '344', 		['equipped'] = false, ['slot'] = 'OH',  	    ['note'] = '', ['isSet'] = false},
 }
+offspecBISList['DEMONHUNTER'] = {
+	['Aman\'muso, Warlord\'s Vengeance'] = {['id'] = {268209}, ['track'] = '344', ['equipped'] = false, ['slot'] = 'MH', 			['note'] = 'BIS Havoc', ['isSet'] = false},
+	['Zul\'jin\'s Guillotine Technique'] = {['id'] = {270173}, ['track'] = '344', ['equipped'] = false, ['slot'] = 'Trinket', ['note'] = 'BIS Havoc', ['isSet'] = false},
+	['Voracious Heart of Ula\'tek']			 = {['id'] = {270175}, ['track'] = '344', ['equipped'] = false, ['slot'] = 'Trinket', ['note'] = 'BIS Havoc', ['isSet'] = false},
+}
 
-local TRACKS	   = {Adventurer = 1, Veteran = 2, Champion = 3, Hero = 4, Mythic = 5, ['344'] = 6}
+local TRACKS	   = {Adventurer = 1, Veteran = 2, Champion = 3, Hero = 4, Myth = 5, Mythic = 5, ['344'] = 6}
 local trackCache = {}
 
 ---@param link string
@@ -55,28 +60,34 @@ local function getTrack(link)
 	if cached ~= nil then return cached end
 
 	local data = C_TooltipInfo and C_TooltipInfo.GetHyperlink(link)
-	if not data then return end
+	local ilvl = C_Item.GetDetailedItemLevelInfo(link)
+	if not data or not ilvl then return end
 
 	local track
 	for _, line in ipairs(data.lines or {}) do
 		if TooltipUtil and TooltipUtil.SurfaceArgs then TooltipUtil.SurfaceArgs(line) end
 		local text = line.leftText
-		if text and text:find('%d+/%d+') then
+
+		if text then
 			for name in pairs(TRACKS) do
-				if name ~= '344' and text:find(name) then
-					track = name
-					break
+				if name ~= '344' then
+					if text:find(name .. '%s+%d+/%d+') then
+						track = name
+						break
+					elseif text:find('Ascendant Venomforged: ' .. name) then
+						track = name
+						break
+					elseif (text == name or text:find('^|[cC][^|]-' .. name .. '|[rR]$')) and ilvl ~= 344 then
+						track = name
+						break
+					end
 				end
 			end
 		end
 		if track then break end
 	end
 
-	if not track then
-		local ilvl = C_Item.GetDetailedItemLevelInfo(link)
-		if not ilvl then return end
-		if ilvl == 344 then track = '344' end
-	end
+	if not track and ilvl == 344 then track = '344' end
 
 	trackCache[link] = track
 	return track
@@ -194,27 +205,36 @@ local function autoRoll(entry, button, msg, note, itemLink)
 	lootFrame:OnRoll(entry, button)
 end
 
----@param slot string
+
+---@param entry table<string, any>
 ---@param bis table<string, any>
 ---@param upgrade table<string, any>
----@return boolean?
-local function slotIsEquipped(slot, bis, upgrade)
+---@return boolean
+local function shouldRollUpgrade(entry, bis, upgrade)
+	local slot    = entry.slot
 	local twoSlot = (slot == 'Ring' or slot == 'Trinket')
-	local equippedCount = 0
+	local ranks   = {}
 
-	for _, list in pairs({bis[addonMods.myClass], upgrade[addonMods.myClass]}) do
-		for _, v in pairs(list) do
-			if v.slot == slot and v.equipped then
-				if twoSlot then
-					equippedCount = equippedCount + 1
-				else
-					return true
-				end
-			end
+	-- Any equipped BIS item in this slot counts as rank 0, which nothing can beat
+	for _, v in pairs(bis[addonMods.myClass]) do
+		if v.slot == slot and v.equipped then
+			ranks[#ranks + 1] = 0
+		end
+	end
+	-- Equipped upgrade items count as their priority (no priority = lowest)
+	for _, v in pairs(upgrade[addonMods.myClass]) do
+		if v.slot == slot and v.equipped then
+			ranks[#ranks + 1] = v.priority
 		end
 	end
 
-	if twoSlot then return equippedCount >= 2 end
+	table.sort(ranks) -- best (lowest number) first
+
+	local needed = twoSlot and 2 or 1
+	if #ranks < needed then return true end -- open slot, always an upgrade
+
+	-- Only an upgrade if strictly better than the weakest item it would replace
+	return entry.priority < ranks[needed]
 end
 
 -- Override RCLC update method for loot frame
@@ -253,7 +273,7 @@ hooksecurefunc(lootFrame, 'Update', function(self)
 				local offspecBISEntry     = trackMatches(offspecBISList[addonMods.myClass][itemName], dropRank)
 				local offspecUpgradeEntry = trackMatches(offspecUpgradeList[addonMods.myClass][itemName], dropRank)
 				local ignoreEntry         = ignoreList[addonMods.myClass][itemName]
-
+				
 				-- Ignore
 				if ignoreEntry then return end
 				-- BIS
@@ -266,7 +286,7 @@ hooksecurefunc(lootFrame, 'Update', function(self)
 				end
 				-- UPGRADE
 				if upgradeEntry then
-					if not upgradeEntry.equipped and not slotIsEquipped(upgradeEntry.slot, bisList, upgradeList) then
+					if not upgradeEntry.equipped and shouldRollUpgrade(upgradeEntry, bisList, upgradeList) then
 						local button = findButtonIndex('Upgrade', 3, buttons, numButtons)
 						autoRoll(entry, button, '|CffFFFFC5Auto-upgrade on |r ', upgradeEntry.setNote or upgradeEntry.note, itemLink)
 						return
@@ -282,7 +302,7 @@ hooksecurefunc(lootFrame, 'Update', function(self)
 				end
 				-- OFFSPEC UPGRADE
 				if offspecUpgradeEntry then
-					if not offspecUpgradeEntry.equipped and not slotIsEquipped(offspecUpgradeEntry.slot, offspecBISList, offspecUpgradeList) then
+					if not offspecUpgradeEntry.equipped and shouldRollUpgrade(offspecUpgradeEntry, offspecBISList, offspecUpgradeList) then
 						local button = findButtonIndex('Offspec', 5, buttons, numButtons)
 						autoRoll(entry, button, '|CffFFFFC5Auto-offspec Upgrade on |r ', offspecUpgradeEntry.setNote or offspecUpgradeEntry.note, itemLink)
 						return
