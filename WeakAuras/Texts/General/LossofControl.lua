@@ -4,7 +4,7 @@ local _, addonMods = ...
 local font      = addonMods.defaultFont
 local fontFlags = 'OUTLINE, SLUG'
 
-local FLASH_COLOR 			= {r = 255/255, g = 108/255, b = 108/255}
+local FLASH_COLOR 			= {r = 216/255, g = 108/255, b = 108/255}
 local DISPLAY_TYPE_NONE = 0
 
 -- Create visuals

@@ -6,7 +6,7 @@ local font      = addonMods.defaultFont
 local fontFlags = 'OUTLINE, SLUG'
 
 local BR_SPELL_ID = 111400
-local FLASH_COLOR = {r = 255/255, g = 108/255, b = 108/255}
+local FLASH_COLOR = {r = 216/255, g = 108/255, b = 108/255}
 
 -- Create visuals
 local BurningRushText = UIParent:CreateFontString(nil, 'OVERLAY')
