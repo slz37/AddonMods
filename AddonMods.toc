@@ -91,12 +91,13 @@ WeakAuras\Texts\General\Durability.lua
 WeakAuras\Texts\General\FPS.lua
 WeakAuras\Texts\General\Gateway.lua
 WeakAuras\Texts\General\GroupDrops.lua
+WeakAuras\Texts\General\HighestStat.lua
 WeakAuras\Texts\General\LossofControl.lua
 WeakAuras\Texts\General\MeleeIndicator.lua
 WeakAuras\Texts\General\PetReminder.lua
 WeakAuras\Texts\General\PetIndicator.lua
 WeakAuras\Texts\General\RangeIndicator.lua
-WeakAuras\Texts\General\Stats.lua
+#WeakAuras\Texts\General\Stats.lua
 WeakAuras\Texts\General\TalentReminder.lua
 WeakAuras\Texts\General\TargetDummyCPM.lua
 WeakAuras\Texts\General\TargetedBy.lua
