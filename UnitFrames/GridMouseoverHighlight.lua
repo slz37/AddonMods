@@ -8,6 +8,7 @@ local function getOrCreateBorderHighlight(Frame)
 		local Highlight = CreateFrame('Frame', nil, Frame, 'BackdropTemplate')
 		Highlight:SetPoint('TOPLEFT',     Frame, 'TOPLEFT',     1, -1)
 		Highlight:SetPoint('BOTTOMRIGHT', Frame, 'BOTTOMRIGHT', -1, 1)
+		Highlight:SetFrameStrata('HIGH')
 		Highlight:SetFrameLevel(Frame:GetFrameLevel() + 7)
 		Highlight:Hide()
 
