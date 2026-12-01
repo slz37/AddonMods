@@ -8,7 +8,6 @@ local fontFlags = 'OUTLINE, SLUG'
 local SHORT        = true
 local POS_X, POS_Y = 0, 0
 local ANCHOR_POINT = 'TOP'
-local POTION_KEY   = -241288
 
 local ns = EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
 
@@ -156,11 +155,20 @@ local function Queue()
 	end)
 end
 
+local function isPotionKey(id)
+	for _, p in ipairs(ns.CDM_ITEM_PRESETS or {}) do
+		if p.potFamily and p.itemID and -p.itemID == id then return true end
+	end
+	return false
+end
+
 local function findPotionIcon()
 	for _, icons in pairs(ns.cdmBarIcons or {}) do
 		for _, icon in ipairs(icons) do
 			local fc = ns._ecmeFC[icon]
-			if icon._isItemPresetFrame and fc and fc.spellID == POTION_KEY then
+			local sid = fc and fc.spellID
+			if icon._isItemPresetFrame and type(sid) == 'number'
+				and not issecretvalue(sid) and isPotionKey(sid) then
 				return icon
 			end
 		end
@@ -170,7 +178,13 @@ end
 local currentIcon
 local function anchorToIcon()
 	local icon = findPotionIcon()
-	if not icon or icon == currentIcon then return end
+	if not icon then
+		currentIcon = nil
+		holder:Hide()
+		return
+	end
+	holder:Show()
+	if icon == currentIcon then return end
 	holder:ClearAllPoints()
 	holder:SetPoint(ANCHOR_POINT, icon, ANCHOR_POINT, POS_X, POS_Y)
 	currentIcon = icon
