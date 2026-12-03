@@ -2,6 +2,8 @@
 local _, addonMods = ...
 if not BigWigsAPI then return end
 
+local fontFlags = 'OUTLINE, SLUG'
+
 -- ElvUI Style Bars with slug font flags added
 local E = ElvUI and ElvUI[1]
 local backdropBorder = {
@@ -52,10 +54,10 @@ local function styleBar(Bar)
 	BD:Show()
 
 	local label = Bar.candyBarLabel
-	if label then label:SetFont(addonMods.defaultFont, 14, 'OUTLINE, SLUG') end
+	if label then label:SetFont(addonMods.defaultFont, 14, fontFlags) end
 
 	local Duration = Bar.candyBarDuration
-	if Duration then Duration:SetFont(addonMods.defaultFont, 14, 'OUTLINE, SLUG') end
+	if Duration then Duration:SetFont(addonMods.defaultFont, 14, fontFlags) end
 
 	local IconTexture = Bar:GetIcon()
 	if IconTexture then
@@ -149,9 +151,12 @@ local function overrideMessagesFlags()
 	BigWigs:SendMessage('BigWigs_ProfileUpdate')
 end
 
+---@param self table<string, any>
+---@param addonName string
 local function addonLoaded(self, addonName)
 	if addonName ~= 'BigWigs_Plugins' then return end
 
+	-- DB can only be read once plugins module has loaded, don't want to prematurely load it
 	addonMods.UnregisterEventHandler('ADDON_LOADED', addonLoaded)
 	C_Timer.After(2, overrideCountdownFlags)
 	C_Timer.After(2, overrideMessagesFlags)
