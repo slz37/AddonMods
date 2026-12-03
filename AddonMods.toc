@@ -36,6 +36,7 @@ Skins\TiptacSlugFont.lua
 # Miscellaneous
 Miscellaneous\AutoPass.lua
 Miscellaneous\AutoSell.lua
+Miscellaneous\BigWigsBarLimit.lua
 Miscellaneous\Bindings.lua
 Miscellaneous\EUIActiveTextColor.lua
 Miscellaneous\EUIShowFriendlyNameplates.lua

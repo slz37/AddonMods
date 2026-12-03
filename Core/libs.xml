@@ -3,5 +3,6 @@
   <Include file="Libs\LibStub\LibStub.lua"/>
   <Include file="Libs\CallbackHandler-1.0\CallbackHandler-1.0.lua"/>
   <Include file="Libs\LibSharedMedia-3.0\lib.xml"/>
+  <Include file="Libs\LibCandyBar-3.0\LibCandyBar-3.0.lua"/>
 
 </Ui>
