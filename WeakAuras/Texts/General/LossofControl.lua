@@ -4,38 +4,34 @@ local _, addonMods = ...
 local font      = addonMods.defaultFont
 local fontFlags = 'OUTLINE, SLUG'
 
-local FLASH_COLOR 			= {r = 216/255, g = 108/255, b = 108/255}
+local FLASH_COLOR       = {r = 216/255, g = 108/255, b = 108/255}
 local DISPLAY_TYPE_NONE = 0
 
--- Create visuals
--- Template to get max width of string for centering
-local WidthTemplate = UIParent:CreateFontString(nil, 'OVERLAY')
----@cast fontFlags string
-WidthTemplate:SetFont(font, 18, fontFlags)
-WidthTemplate:SetText('60s')
-local maxDurationWidth = WidthTemplate:GetStringWidth() + 1
-WidthTemplate:Hide()
+local currentDisplayText
 
--- Container to anchor everything relative to screen center
-local Container = CreateFrame('Frame', nil, UIParent)
-Container:SetPoint('CENTER', UIParent, 'CENTER', 0, 0)
-Container:SetSize(1, 20)
+local LossText = UIParent:CreateFontString(nil, 'OVERLAY')
+LossText:SetFont(font, 18, fontFlags)
+LossText:SetJustifyH('CENTER')
+LossText:SetPoint('CENTER', UIParent, 'CENTER', 0, 0)
+LossText:SetAlpha(0)
+LossText:Show()
 
--- Loss type
-local LossLabel = UIParent:CreateFontString(nil, 'OVERLAY')
-LossLabel:SetFont(font, 18, fontFlags)
-LossLabel:SetJustifyH('RIGHT')
-LossLabel:SetText('')
+local LossTextSolo = UIParent:CreateFontString(nil, 'OVERLAY')
+LossTextSolo:SetFont(font, 18, fontFlags)
+LossTextSolo:SetJustifyH('CENTER')
+LossTextSolo:SetPoint('CENTER', UIParent, 'CENTER', 0, 0)
+LossTextSolo:SetAlpha(0)
+LossTextSolo:Show()
 
--- Loss duration
+-- Hidden FontString that only receives the formatted timer text from the binding
 local LossDuration = UIParent:CreateFontString(nil, 'OVERLAY')
 LossDuration:SetFont(font, 18, fontFlags)
-LossDuration:SetJustifyH('LEFT')
-LossDuration:SetWidth(maxDurationWidth)
 LossDuration:SetText('')
+LossDuration:SetAlpha(0)
+LossDuration:Show()
 
-local durationPulse = addonMods.CreatePulse(LossDuration, 0.5, FLASH_COLOR, 1)
-local labelPulse    = addonMods.CreatePulse(LossLabel, 0.5, FLASH_COLOR, 1)
+local textPulse = addonMods.CreatePulse(LossText, 0.5, FLASH_COLOR, 1)
+local soloPulse = addonMods.CreatePulse(LossTextSolo, 0.5, FLASH_COLOR, 1)
 
 local SecondsFormatter = C_StringUtil.CreateSecondsFormatter()
 SecondsFormatter:SetDefaultAbbreviation(Enum.SecondsFormatterAbbreviation.OneLetter)
@@ -48,24 +44,20 @@ DurationBinding:SetExpiredText('')
 DurationBinding:SetZeroDurationText('')
 DurationBinding:SetEnabled(false)
 
--- Use alpha to avoid secret taint with GetWidth()
-LossLabel:Show()
-LossDuration:Show()
-LossLabel:SetAlpha(0)
-LossDuration:SetAlpha(0)
+local function updateCombinedText()
+  local displayText = currentDisplayText
+  if displayText == nil then displayText = '' end
 
----@param hasDuration boolean
-local function layout(hasDuration)
-  local labelWidth = LossLabel:GetStringWidth()
-  local totalWidth = labelWidth + (hasDuration and maxDurationWidth or 0)
-  Container:SetWidth(totalWidth)
+  local timerText = LossDuration:GetText()
+  if timerText == nil then timerText = '' end
 
-  LossLabel:ClearAllPoints()
-  LossLabel:SetPoint('LEFT', Container, 'LEFT', 0, 0)
-
-  LossDuration:ClearAllPoints()
-  LossDuration:SetPoint('LEFT', LossLabel, 'RIGHT', 0, 0)
+  LossText:SetFormattedText('%s - %s', displayText, timerText)
 end
+
+-- Rebuilds the combined string every frame so the timer stays live
+local Updater = CreateFrame('Frame')
+Updater:Hide()
+Updater:SetScript('OnUpdate', updateCombinedText)
 
 ---@return table<string, any>?, number?
 local function getDisplayedEffect()
@@ -81,36 +73,40 @@ local function refresh()
   RunNextFrame(function()
     local locData, index = getDisplayedEffect()
     if not locData then
+      Updater:Hide()
       DurationBinding:SetEnabled(false)
-      addonMods.RemovePulse(durationPulse)
-      addonMods.RemovePulse(labelPulse)
+      addonMods.RemovePulse(textPulse)
+      addonMods.RemovePulse(soloPulse)
 
       -- On hide, must set alpha after pulse
-      LossLabel:SetAlpha(0)
-      LossDuration:SetAlpha(0)
+      LossText:SetAlpha(0)
+      LossTextSolo:SetAlpha(0)
       return
     end
 
-    local duration = C_LossOfControl.GetActiveLossOfControlDuration('player', index)
-    local hasTimer = duration ~= nil and not duration:IsZero()
+    currentDisplayText = locData.displayText
+    LossTextSolo:SetFormattedText('%s', currentDisplayText)
 
-    if hasTimer then
-      LossLabel:SetText((locData.displayText or '') .. ' - ')
+    local duration = C_LossOfControl.GetActiveLossOfControlDuration('player', index)
+    if duration then
       DurationBinding:SetDuration(duration)
       DurationBinding:SetEnabled(true)
+      updateCombinedText()
+      Updater:Show()
+
+      local isZero = duration:IsZero()
+      LossText:SetAlphaFromBoolean(isZero, 0, 1)
+      LossTextSolo:SetAlphaFromBoolean(isZero, 1, 0)
     else
-      LossLabel:SetText(locData.displayText or '')
+      Updater:Hide()
       DurationBinding:SetEnabled(false)
-      LossDuration:SetText('')
+      LossText:SetAlpha(0)
+      LossTextSolo:SetAlpha(1)
     end
 
-    layout(hasTimer)
-
     -- On show, must set alpha before pulse
-    LossLabel:SetAlpha(1)
-    LossDuration:SetAlpha(1)
-    addonMods.AddPulse(durationPulse)
-    addonMods.AddPulse(labelPulse)
+    addonMods.AddPulse(textPulse)
+    addonMods.AddPulse(soloPulse)
   end)
 end
 

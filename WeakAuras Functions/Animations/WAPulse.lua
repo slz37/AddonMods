@@ -71,16 +71,17 @@ function pulse:Update(elapsed)
 	self.progress = self.progress + elapsed / self.duration
 	if self.progress >= 1 then self.progress = self.progress - math.floor(self.progress) end
 
-	local eased 		 = easeOutIn(self.progress, self.easeStrength)
-	local r, g, b, a = pulseColor(eased, self.startR, self.startG, self.startB, self.startA, self.targetR, self.targetG, self.targetB, self.targetA)
+	local eased   = easeOutIn(self.progress, self.easeStrength)
+	local r, g, b = pulseColor(eased, self.startR, self.startG, self.startB, self.startA, self.targetR, self.targetG, self.targetB, self.targetA)
 
-	self.FontString:SetTextColor(r, g, b, a)
+	-- Only touch RGB; leave alpha to SetAlpha / SetAlphaFromBoolean
+	self.FontString:SetTextColor(r, g, b)
 	return true
 end
 
 function pulse:Stop()
 	if not self.FontString then return end
-	self.FontString:SetTextColor(self.startR, self.startG, self.startB, self.startA)
+	self.FontString:SetTextColor(self.startR, self.startG, self.startB)
 end
 
 -- External API
