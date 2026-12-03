@@ -5,7 +5,7 @@ local font      = addonMods.defaultFont
 local fontFlags = 'OUTLINE, SLUG'
 
 local DURATION    = 3
-local HS_ID       = 5512
+local HS_ID 			= addonMods.myClass == 'WARLOCK' and 224464 or 5512
 local NO_HS_COLOR = {r = 134/255, g = 255/255, b = 119/255}
 local DROP_COLOR  = {r = 255/255, g = 255/255, b = 255/255}
 local SOUND_PATH  = 'Interface\\AddOns\\AddonMods\\Media\\Sounds\\IM.ogg'
@@ -38,15 +38,15 @@ local function createText(pos, color)
 
 	return text
 end
-local feastText  = createText(3, DROP_COLOR)
-local cauldText  = createText(2, DROP_COLOR)
-local hsText     = createText(1, NO_HS_COLOR)
-local repairText = createText(4, DROP_COLOR)
+local FeastText  = createText(3, DROP_COLOR)
+local CauldText  = createText(2, DROP_COLOR)
+local HSText     = createText(1, NO_HS_COLOR)
+local RepairText = createText(4, DROP_COLOR)
 
-local feastFlash  = addonMods.CreateFlash(feastText)
-local cauldFlash  = addonMods.CreateFlash(cauldText)
-local hsFlash     = addonMods.CreateFlash(hsText)
-local repairFlash = addonMods.CreateFlash(repairText)
+local feastFlash  = addonMods.CreateFlash(FeastText)
+local cauldFlash  = addonMods.CreateFlash(CauldText)
+local hsFlash     = addonMods.CreateFlash(HSText)
+local repairFlash = addonMods.CreateFlash(RepairText)
 
 ---@param event string
 local function cancelTimer(event)
@@ -80,16 +80,16 @@ local function handleEvent(unitName, event)
 	if UnitIsUnit(unitName, 'player') then return end
 
 	if event == 'FEAST' then
-		showText(event, feastText, feastFlash, 'Feast')
+		showText(event, FeastText, feastFlash, 'Feast')
 	elseif event == 'CAULDRON' then
-		showText(event, cauldText, cauldFlash, 'Cauldron')
+		showText(event, CauldText, cauldFlash, 'Cauldron')
 	elseif event == 'SOULWELL' then
 		local count = C_Item.GetItemCount(HS_ID, false, true)
 		if count and count == 3 then return end
 
-		showText(event, hsText, hsFlash, 'Cookies')
+		showText(event, HSText, hsFlash, 'Cookies')
 	elseif event == 'REPAIR' then
-		showText(event, repairText, repairFlash, 'Tiny Man')
+		showText(event, RepairText, repairFlash, 'Tiny Man')
 	end
 end
 
