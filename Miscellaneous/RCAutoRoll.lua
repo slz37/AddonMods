@@ -240,6 +240,7 @@ end
 -- Override RCLC update method for loot frame
 hooksecurefunc(RCLootCouncil, 'OnLootTableReceived', function() wipe(rolledEntries) end)
 hooksecurefunc(lootFrame, 'Update', function(self)
+	if IsShiftKeyDown() then return end
 	if not self.EntryManager or not self.EntryManager.entries then return end
 
 	for _, entry in ipairs(self.EntryManager.entries) do
