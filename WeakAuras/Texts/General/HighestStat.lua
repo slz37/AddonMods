@@ -7,7 +7,7 @@ local fontFlags = 'OUTLINE, SLUG'
 
 local SHORT        = true
 local POS_X, POS_Y = 0, 0
-local ANCHOR_POINT = 'TOP'
+local ANCHOR_POINT = 'TOPLEFT'
 
 local ns = EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
 
