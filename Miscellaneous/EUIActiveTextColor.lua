@@ -12,8 +12,8 @@ local ALLOWED_BAR_NAMES = {
   ['Starfall Stacks']   = true,
 }
 
-local watched 			 = setmetatable({}, { __mode = 'k' })
-local overlayWatched = setmetatable({}, { __mode = 'k' })
+local watched 			 = setmetatable({}, {__mode = 'k'})
+local overlayWatched = setmetatable({}, {__mode = 'k'})
 
 ---@return table<string, any>?
 local function getCDMModule()
@@ -23,9 +23,13 @@ end
 ---@param cd table<string, any>
 ---@return table<string, any>?
 local function findCountdownFontString(cd)
-  if not (cd and cd.GetRegions) then return end
-  local n = select('#', cd:GetRegions())
-  for i = 1, n do
+  if not cd then return end
+  if cd.GetCountdownFontString then
+    local fs = cd:GetCountdownFontString()
+    if fs then return fs end
+  end
+  if not cd.GetRegions then return end
+  for i = 1, select('#', cd:GetRegions()) do
     local region = select(i, cd:GetRegions())
     if region and region.GetObjectType and region:GetObjectType() == 'FontString' then
       return region
@@ -38,7 +42,7 @@ end
 ---@return boolean?
 local function isIconOnAllowedBar(ns, icon)
   local fc     = ns._ecmeFC and ns._ecmeFC[icon]
-  local barKey = fc and fc.barKey
+  local barKey = fc and (fc._overflowLayoutBar or fc.barKey)
   if not barKey then return false end
 
   local bd = ns.barDataByKey and ns.barDataByKey[barKey]
@@ -50,7 +54,9 @@ end
 ---@param ns table<string, any>
 ---@param icon table<string, any>
 ---@return boolean?
-local function isIconActive(ns, icon)
+local function isIconActive(ns, icon, state)
+  if state and state.swipeActive then return true end
+
   local swipeColor = icon and icon.cooldownSwipeColor
   if swipeColor and type(swipeColor) ~= 'number' and swipeColor.GetRGBA then
     local r, g, b = swipeColor:GetRGBA()
@@ -62,9 +68,9 @@ local function isIconActive(ns, icon)
     local fc = ns._ecmeFC and ns._ecmeFC[icon]
     local fd = ns._hookFrameData and ns._hookFrameData[icon]
     local isHostedBuff = (fc and fc.isHostedBuff) or (fd and fd._isBuffViewerFrame)
-
     if isHostedBuff then return icon:IsShown() end
   end
+  return false
 end
 
 ---@param icon table<string, any>
@@ -72,7 +78,7 @@ end
 ---@param state table<string, any>
 local function applyState(icon, cd, state)
   local ns       = getCDMModule()
-  local isActive = isIconActive(ns, icon)
+  local isActive = isIconActive(ns, icon, state)
   if isActive == state.lastActive then return end
   state.lastActive = isActive
 
@@ -115,7 +121,12 @@ local function hookIconCooldown(icon, cd)
   if not state then
     state       = {lastActive = false, fontString = nil, savedColor = nil}
     watched[cd] = state
-    hooksecurefunc(cd, 'SetSwipeColor', function() applyState(icon, cd, state) end)
+    hooksecurefunc(cd, 'SetSwipeColor', function(_, r, g, b)
+			state.swipeActive = type(r) == 'number'
+				and not (issecretvalue and issecretvalue(r))
+				and (r ~= 0 or g ~= 0 or b ~= 0)
+			applyState(icon, cd, state)
+		end)
   end
   applyState(icon, cd, state)
 end
