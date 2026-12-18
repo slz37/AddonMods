@@ -7,10 +7,17 @@ local fontFlags = 'OUTLINE, SLUG'
 local FLASH_COLOR = {r = 216/255, g = 108/255, b = 108/255}
 local SOUND_PATH  = 'Interface\\AddOns\\AddonMods\\Media\\Sounds\\IM.ogg'
 
-local INSTANCE_LOADOUTS = {
-	['MP']   = 'M+',
-	['Raid'] = {
-		['The Tidebound Grotto'] 		  = 'Nymrissa',
+local CONTEXT_BY_DIFFICULTY = {
+	[23]  = 'MP',
+	[15]  = 'Raid',
+	[16]  = 'Raid',
+	[233] = 'Raid',
+}
+local DEFAULT_LOADOUTS = {
+	MP   = 'M+',
+	Raid = {
+		['The Tidebound Grotto']      = 'Nymrissa',
+
 		['The Soulcoil Well']         = 'Nekzali',
 		['The Venomducts']            = 'Sentinels',
 		['The Chamber of Virulence']  = 'Vashnik',
@@ -19,7 +26,33 @@ local INSTANCE_LOADOUTS = {
 		['Pit of Fangs']              = 'Fangs',
 		['The Coiled Altar']          = 'Altar',
 		['The Tomb of Ula\'tek']      = 'Ulatek',
+
 		['The Unbinding of Kith\'ix'] = 'Kithix',
+
+		['Thraegar\'s Breach'] 				 = 'Azhemoth',
+		['The Archaedas Gate'] 				 = 'Kethrezar',
+		['The Radiant Forge'] 				 = 'Eccutus',
+		['Path of the Watcher'] 			 = 'Vixilath',
+		[2709]												 = 'Gemellus/Oracle',
+		[2710] 												 = 'Archaedas',
+		['Precipice of the Worldsoul'] = 'Xalatath',
+
+		['The Gearhold'] = 'Noctinaxx'
+	},
+}
+local SPEC_LOADOUTS = {
+	[1480] = {
+		Raid = {
+			['Thraegar\'s Breach']         = 'VS Cleave',
+			['The Archaedas Gate']         = 'VS ST',
+			['The Radiant Forge']          = 'VS ST',
+			['Path of the Watcher']        = 'Anni Cleave',
+			[2709]                         = 'VS Cleave',
+			[2710]                         = 'VS Cleave',
+			['Precipice of the Worldsoul'] = 'VS Cleave',
+
+			['The Gearhold']               = 'VS Cleave',
+		},
 	},
 }
 
@@ -43,9 +76,25 @@ local statusGroup = addonMods.GetOrCreateDynamicGroup('StatusText', {
 statusGroup:AddMember(TalentText, 1)
 local talentPulse = addonMods.CreatePulse(TalentText, 0.5, FLASH_COLOR, 1)
 
+---@param loadouts table<string, string>
+---@param uiMapId number?
+---@param zoneText string?
+---@param subzoneText string?
+---@return string?
+local function lookupRaidLoadout(loadouts, uiMapId, zoneText, subzoneText)
+	if not loadouts then return end
+	return loadouts[uiMapId] or loadouts[subzoneText] or loadouts[zoneText]
+end
+
 local function checkTalents()
 	RunNextFrame(function()
 		local _,_, difficultyId  = GetInstanceInfo()
+		local context = CONTEXT_BY_DIFFICULTY[difficultyId]
+		if not context then
+			TalentText:Hide()
+			addonMods.RemovePulse(talentPulse)
+			return
+		end 
 
 		local specIndex = C_SpecializationInfo.GetSpecialization()
 		if not specIndex then return end
@@ -60,21 +109,19 @@ local function checkTalents()
 		if not configInfo then return end
 
 		local currentLoadoutName = configInfo.name
+		local specLoadouts       = SPEC_LOADOUTS[specId]
 
 		local loadoutName
-		if difficultyId == 23 then -- Can't change talents in M+, so just look for mythic dungeon
-			loadoutName = INSTANCE_LOADOUTS['MP']
-		elseif difficultyId == 15 or difficultyId == 16 or difficultyId == 233 then
+		if context == 'MP' then -- Can't change talents in M+, so just look for mythic dungeon
+			loadoutName = (specLoadouts and specLoadouts.MP) or DEFAULT_LOADOUTS.MP
+		elseif context == 'Raid' then
 			local zoneText    = GetZoneText()
 			local subzoneText = GetSubZoneText()
-			if not zoneText and not subzoneText then return end
+			local uiMapId     = C_Map.GetBestMapForUnit('player')
+			if not zoneText and not subzoneText or not uiMapId then return end
 
-			local loadouts = INSTANCE_LOADOUTS['Raid']
-			loadoutName 	 = loadouts[zoneText] or loadouts[subzoneText]
-		else
-			TalentText:Hide()
-			addonMods.RemovePulse(talentPulse)
-			return
+			loadoutName = lookupRaidLoadout(specLoadouts and specLoadouts.Raid, uiMapId, zoneText, subzoneText)
+				or lookupRaidLoadout(DEFAULT_LOADOUTS.Raid, uiMapId, zoneText, subzoneText)
 		end
 
 		if loadoutName and currentLoadoutName ~= loadoutName and not InCombatLockdown() then
@@ -88,11 +135,12 @@ local function checkTalents()
 	end)
 end
 
+-- Event Registration
 addonMods.RegisterEventHandler('CHALLENGE_MODE_START', checkTalents)
 addonMods.RegisterEventHandler('PLAYER_REGEN_ENABLED', checkTalents)
 addonMods.RegisterEventHandler('PLAYER_REGEN_DISABLED', checkTalents)
 addonMods.RegisterEventHandler('PLAYER_TALENT_UPDATE', checkTalents)
-addonMods.RegisterEventHandler('PLAYER_SPECIALIZATION_CHANGED', checkTalents)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', checkTalents)
 addonMods.RegisterEventHandler('TRAIT_CONFIG_UPDATED', checkTalents)
 addonMods.RegisterEventHandler('ZONE_CHANGED', checkTalents)
 addonMods.RegisterEventHandler('ZONE_CHANGED_INDOORS', checkTalents)
