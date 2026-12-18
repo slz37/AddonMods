@@ -2,7 +2,7 @@
 local _, addonMods = ...
 if not EllesmereUI then return end
 
-local ns = EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
+local ns = EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
 if not ns then return end
 
 local PP    = EllesmereUI.PP
@@ -23,6 +23,47 @@ local heightRatios = {
   ['Floating Right']    = 77.6,
 }
 
+local specGroupOverrides  = {
+  ['Frost'] = {
+		['Defensives'] = 75,
+	},
+}
+
+---@return table<string, any>
+local function specGroupOverride()
+	local specIndex = C_SpecializationInfo.GetSpecialization()
+	local specId 		= C_SpecializationInfo.GetSpecializationInfo(specIndex)
+  if not specId then return end
+
+  local profiles = EllesmereUI.GetActiveProfileData()
+  local groups 	 = profiles.specOverrideGroups
+  if not groups then return end
+
+  for _, group in ipairs(groups) do
+    local override = specGroupOverrides[group.name]
+    if override then
+      for _, id in ipairs(group.specs) do
+        if id == specId then return override end
+      end
+    end
+  end
+end
+
+---@param barName string
+---@param barKey string
+---@return number
+local function getRatio(barName, barKey)
+  local override = specGroupOverride()
+	
+	local ratio 	 = heightRatios[barName]
+	local allIcons = ns.cdmBarIcons and ns.cdmBarIcons[barKey]
+	if barName == 'Defensives' and #allIcons == 7 then ratio = override and override[barName] end
+
+  return ratio
+end
+
+---@param barKey string
+---@param pct number
 local function correctBarLayout(barKey, pct)
   local frame    = ns.cdmBarFrames and ns.cdmBarFrames[barKey]
   local allIcons = ns.cdmBarIcons and ns.cdmBarIcons[barKey]
@@ -107,7 +148,7 @@ local function applyCroppedHeightsNow()
   if not ns.cdmBarIcons or not ns.barDataByKey then return end
   for barKey in pairs(ns.cdmBarIcons) do
     local barData = ns.barDataByKey[barKey]
-    local pct = barData and barData.name and heightRatios[barData.name]
+    local pct = barData and barData.name and getRatio(barData.name, barKey)
     if pct then correctBarLayout(barKey, pct) end
   end
 end
@@ -128,9 +169,17 @@ local function playerEnteringWorld()
   C_Timer.After(2, applyCroppedHeightsNow)
 end
 
+local function specChanged()
+	-- Wait for CDM rebuild
+  C_Timer.After(0.5, reapplyCroppedHeights)
+  C_Timer.After(2, applyCroppedHeightsNow)
+end
+
 if ns.BuildAllCDMBars then hooksecurefunc(ns, 'BuildAllCDMBars', reapplyCroppedHeights) end
 if ns.LayoutCDMBar then hooksecurefunc(ns, 'LayoutCDMBar', reapplyCroppedHeights) end
 if ns.CollectAndReanchor then hooksecurefunc(ns, 'CollectAndReanchor', reapplyCroppedHeights) end
 if ns.FullCDMRebuild then hooksecurefunc(ns, 'FullCDMRebuild', reapplyCroppedHeights) end
 
+-- Event Registration
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', playerEnteringWorld)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', specChanged)
