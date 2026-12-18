@@ -353,5 +353,5 @@ end)
 
 -- Event Registration
 addonMods.RegisterEventHandler('PLAYER_EQUIPMENT_CHANGED', updateGear)
-addonMods.RegisterEventHandler('BAG_UPDATE', updateGear)
+addonMods.RegisterEventHandler('BAG_UPDATE_DELAYED', updateGear)
 updateGear()
