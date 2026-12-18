@@ -21,10 +21,12 @@ local function updateVisibility(show)
 end
 
 ---@param e string
-local function checkEncounter(e)
-  local inEncounter = e == 'PLAYER_REGEN_DISABLED'
-  updateVisibility(not inEncounter)
+local function checkCombat(e)
+	if not IsInRaid() then return end
+
+  local inCombat = e == 'PLAYER_REGEN_DISABLED'
+  updateVisibility(not inCombat)
 end
 
-addonMods.RegisterEventHandler('PLAYER_REGEN_DISABLED', checkEncounter)
-addonMods.RegisterEventHandler('PLAYER_REGEN_ENABLED', checkEncounter)
+addonMods.RegisterEventHandler('PLAYER_REGEN_DISABLED', checkCombat)
+addonMods.RegisterEventHandler('PLAYER_REGEN_ENABLED', checkCombat)
