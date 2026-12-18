@@ -29,7 +29,7 @@ local specGroupOverrides  = {
 	},
 }
 
----@return table<string, any>
+---@return table<string, any>?
 local function specGroupOverride()
 	local specIndex = C_SpecializationInfo.GetSpecialization()
 	local specId 		= C_SpecializationInfo.GetSpecializationInfo(specIndex)
