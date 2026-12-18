@@ -5,28 +5,28 @@ local LSM             = addonMods.LSM
 local backdropTexture = LSM:Fetch('background', 'Blizzard Rock')
 
 local INV_TYPE_TO_SLOT = {
-    INVTYPE_HEAD           = {1},
-    INVTYPE_NECK           = {2},
-    INVTYPE_SHOULDER       = {3},
-    INVTYPE_CHEST          = {5},
-    INVTYPE_ROBE           = {5},
-    INVTYPE_WAIST          = {6},
-    INVTYPE_LEGS           = {7},
-    INVTYPE_FEET           = {8},
-    INVTYPE_WRIST          = {9},
-    INVTYPE_HAND           = {10},
-    INVTYPE_FINGER         = {11, 12},
-    INVTYPE_TRINKET        = {13, 14},
-    INVTYPE_CLOAK          = {15},
-    INVTYPE_WEAPON         = {16, 17},
-    INVTYPE_SHIELD         = {17},
-    INVTYPE_2HWEAPON       = {16, 17},
-    INVTYPE_WEAPONMAINHAND = {16},
-    INVTYPE_WEAPONOFFHAND  = {16},
-    INVTYPE_HOLDABLE       = {17},
-    INVTYPE_RANGED         = {16},
-    INVTYPE_RANGEDRIGHT    = {16},
-    INVTYPE_THROWN         = {16},
+  INVTYPE_HEAD           = {1},
+  INVTYPE_NECK           = {2},
+  INVTYPE_SHOULDER       = {3},
+  INVTYPE_CHEST          = {5},
+  INVTYPE_ROBE           = {5},
+  INVTYPE_WAIST          = {6},
+  INVTYPE_LEGS           = {7},
+  INVTYPE_FEET           = {8},
+  INVTYPE_WRIST          = {9},
+  INVTYPE_HAND           = {10},
+  INVTYPE_FINGER         = {11, 12},
+  INVTYPE_TRINKET        = {13, 14},
+  INVTYPE_CLOAK          = {15},
+  INVTYPE_WEAPON         = {16, 17},
+  INVTYPE_SHIELD         = {17},
+  INVTYPE_2HWEAPON       = {16, 17},
+  INVTYPE_WEAPONMAINHAND = {16},
+  INVTYPE_WEAPONOFFHAND  = {16},
+  INVTYPE_HOLDABLE       = {17},
+  INVTYPE_RANGED         = {16},
+  INVTYPE_RANGEDRIGHT    = {16},
+  INVTYPE_THROWN         = {16},
 }
 local SHOULD_COMBINE_STATS = {
   INVTYPE_2HWEAPON = true,
@@ -41,10 +41,10 @@ local VALID_STATS = {
   ['Haste']             = true,
   ['Mastery']           = true,
   ['Critical Strike']   = true,
-  ['Versatility']  		  = true,
-	['Leech'] 						= true,
-	['Avoidance'] 				= true,
-	['Speed'] 						= true,
+  ['Versatility']       = true,
+  ['Leech']             = true,
+  ['Avoidance']         = true,
+  ['Speed']             = true,
 }
 
 local STAT_ORDER = {
@@ -57,7 +57,7 @@ local STAT_ORDER = {
 local EMPTY_GEM_ICONS = {
   ['EMPTY_SOCKET_META']     = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-meta.blp' .. ':12|t',
   ['EMPTY_SOCKET_RED']      = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-red.blp' .. ':12|t',
-  ['EMPTY_SOCKET_YELLOW']   = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-yellow.blp '.. ':12|t',
+  ['EMPTY_SOCKET_YELLOW']   = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-yellow.blp' .. ':12|t',
   ['EMPTY_SOCKET_BLUE']     = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-blue.blp' .. ':12|t',
   ['EMPTY_SOCKET_NO_COLOR'] = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-prismatic.blp' .. ':12|t',
   ['EMPTY_SOCKET_COGWHEEL'] = '|T' .. 'interface/itemsocketingframe/ui-emptysocket-cogwheel.blp' .. ':12|t',
@@ -66,21 +66,24 @@ local EMPTY_GEM_ICONS = {
 local EQUIPPED_HEADER_TEXT = 'Currently Equipped'
 local REPLACE_HEADER_TEXT  = '\nIf you replace this item, the following stat changes will occur:'
 
+local lastMouseoverLink
+local hidePending = false
+
 ---@param i number
 ---@return GameTooltipTemplate
 local function createTooltip(i)
   local Tooltip = CreateFrame('GameTooltip', 'TooltipGearCompare' .. i, nil, 'GameTooltipTemplate')
-	local BG      = CreateFrame('Frame', 'TooltipGearCompareBG' .. i, Tooltip)
+  local BG      = CreateFrame('Frame', 'TooltipGearCompareBG' .. i, Tooltip)
   addonMods.KillFrame(Tooltip.NineSlice) -- GameTooltipTemplate is ugly
 
-	-- Avoid BackdropTemplate tainting GetWidth() in SetupTextureCoordinates()
-	local inset = 4
+  -- Avoid BackdropTemplate tainting GetWidth() in SetupTextureCoordinates()
+  local inset = 4
   local Tex = BG:CreateTexture(nil, 'BACKGROUND')
   Tex:SetTexture(backdropTexture)
   Tex:SetVertexColor(19 / 255, 19 / 255, 19 / 255, 0.7)
   Tex:SetPoint('TOPLEFT', BG, 'TOPLEFT', inset, -inset)
   Tex:SetPoint('BOTTOMRIGHT', BG, 'BOTTOMRIGHT', -inset, inset)
-	BG:SetAllPoints()
+  BG:SetAllPoints()
 
   -- This is necessary to have the background above other UI elements while still behind the tooltip text
   Tooltip:HookScript('OnShow', function(self) BG:SetFrameLevel(self:GetFrameLevel()) end)
@@ -93,11 +96,16 @@ GameTooltip_ShowCompareItem = function() end -- This is what causes lag from Bli
 local TooltipCompare1 = createTooltip(1)
 local TooltipCompare2 = createTooltip(2)
 
+local function hideCompareTooltips()
+  TooltipCompare1:Hide()
+  TooltipCompare2:Hide()
+end
+
 ---@param number number
 ---@return string
 local function breakUpLargeNumbers(number)
   number = math.floor(number * 10) / 10
-  local _, _, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
+  local _,_, minus, int, fraction = tostring(number):find('([-]?)(%d+)([.]?%d*)')
 
   int = int:reverse():gsub('(%d%d%d)', '%1,')
   return minus .. int:reverse():gsub('^,', '') .. fraction
@@ -131,44 +139,44 @@ end
 ---@param mouseoverStats table<string, number>
 local function formatTooltip(CompareTooltip, compareLines, compareStats, mouseoverStats)
   -- Reconstruct tooltip with stat comparisons added
-	if next(compareLines) then
-		CompareTooltip:ClearLines()
-		clearTooltipTextures(CompareTooltip)
-		CompareTooltip:AddLine(EQUIPPED_HEADER_TEXT, GRAY_FONT_COLOR.r, GRAY_FONT_COLOR.g, GRAY_FONT_COLOR.b)
-		for _, line in ipairs(compareLines) do
-			if line.right and line.right ~= '' then
-				CompareTooltip:AddDoubleLine(line.left, line.right, line.lr, line.lg, line.lb, line.rr, line.rg, line.rb)
-			else
-				local icon = line.icon and '|T' .. line.icon .. ':16|t  ' or ''
-				CompareTooltip:AddLine(icon .. line.left, line.lr, line.lg, line.lb, true)
-			end
-		end
+  if next(compareLines) then
+    CompareTooltip:ClearLines()
+    clearTooltipTextures(CompareTooltip)
+    CompareTooltip:AddLine(EQUIPPED_HEADER_TEXT, GRAY_FONT_COLOR.r, GRAY_FONT_COLOR.g, GRAY_FONT_COLOR.b)
+    for _, line in ipairs(compareLines) do
+      if line.right and line.right ~= '' then
+        CompareTooltip:AddDoubleLine(line.left, line.right, line.lr, line.lg, line.lb, line.rr, line.rg, line.rb)
+      else
+        local icon = line.icon and '|T' .. line.icon .. ':16|t  ' or ''
+        CompareTooltip:AddLine(icon .. line.left, line.lr, line.lg, line.lb, true)
+      end
+    end
 
-		local addedReplaceHeader = false
-		for _, stat in ipairs(STAT_ORDER) do
-			local before = compareStats[stat] or 0
-			local after  = mouseoverStats[stat] or 0
-			local delta  = after - before
+    local addedReplaceHeader = false
+    for _, stat in ipairs(STAT_ORDER) do
+      local before = compareStats[stat] or 0
+      local after  = mouseoverStats[stat] or 0
+      local delta  = after - before
 
-			if delta ~= 0 then
-				local sign  = delta > 0 and '+' or ''
-				local color = delta > 0 and GREEN_FONT_COLOR:GenerateHexColor() or RED_FONT_COLOR:GenerateHexColor()
+      if delta ~= 0 then
+        local sign  = delta > 0 and '+' or ''
+        local color = delta > 0 and GREEN_FONT_COLOR:GenerateHexColor() or RED_FONT_COLOR:GenerateHexColor()
 
-				-- Wait to add header until we're sure there's any changes in stats
-				if not addedReplaceHeader then
-					CompareTooltip:AddLine(REPLACE_HEADER_TEXT, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
-					addedReplaceHeader = true
-				end
+        -- Wait to add header until we're sure there's any changes in stats
+        if not addedReplaceHeader then
+          CompareTooltip:AddLine(REPLACE_HEADER_TEXT, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
+          addedReplaceHeader = true
+        end
 
-				-- Gems require special formatting
-				if stat:find('SOCKET') then
-					local icon = EMPTY_GEM_ICONS[stat]
-					stat = icon .. ' ' .. stat:gsub('^EMPTY_SOCKET_(.+)$', function(s) return s:sub(1,1) .. s:sub(2):lower() .. ' Socket' end)
-				end
-				CompareTooltip:AddLine(string.format('|c' .. color .. '%s%s|r %s', sign, breakUpLargeNumbers(delta), stat), 1, 1, 1)
-			end
-		end
-	end
+        -- Gems require special formatting
+        if stat:find('SOCKET') then
+          local icon = EMPTY_GEM_ICONS[stat]
+          stat = icon .. ' ' .. stat:gsub('^EMPTY_SOCKET_(.+)$', function(s) return s:sub(1,1) .. s:sub(2):lower() .. ' Socket' end)
+        end
+        CompareTooltip:AddLine(string.format('|c' .. color .. '%s%s|r %s', sign, breakUpLargeNumbers(delta), stat), 1, 1, 1)
+      end
+    end
+  end
 
   CompareTooltip:Show()
   CompareTooltip:SetScale(0.65) -- Show() resizes the tooltip, so scale must be called afterwards
@@ -316,7 +324,7 @@ local function updateTooltipAnchors(AnchorTip, CompareTooltip, slot)
   -- When tooltip is on right-side of the screen, anchor to the left instead of the right
   local x                = GameTooltip:GetRect()
   local horizontalCenter = GetScreenWidth() / 2
-	if not x or not horizontalCenter then return end
+  if not x or not horizontalCenter then return end
 
   CompareTooltip:ClearAllPoints()
   CompareTooltip:SetOwner(AnchorTip, 'ANCHOR_NONE')
@@ -331,78 +339,98 @@ end
 
 ---@param tip GameTooltipTemplate
 GameTooltip:HookScript('OnShow', function(tip)
-	-- Delay for AutoTooltipAnchor.lua to finish repositioning
-	RunNextFrame(function()
-		if tip:IsForbidden() or issecretvalue(tip:GetWidth()) then return end
+  -- A re-show cancels any pending hide from OnHide
+  hidePending = false
 
-		local _, mouseoverLink = tip:GetItem()
-		if not mouseoverLink then return end
+  -- Delay for AutoTooltipAnchor.lua to finish repositioning
+  RunNextFrame(function()
+    if tip:IsForbidden() or issecretvalue(tip:GetWidth()) then return end
 
-		local _,_,_,_,_,_,_,_, itemEquipLoc = C_Item.GetItemInfo(mouseoverLink)
-		if not INV_TYPE_TO_SLOT[itemEquipLoc] then return end
+    local _, mouseoverLink = tip:GetItem()
+    if not mouseoverLink then
+      lastMouseoverLink = nil
+      hideCompareTooltips()
+      return
+    end
 
-		local AnchorTip      = GameTooltip
-		local currentTooltip = TooltipCompare1
-		local slotsToCompare = INV_TYPE_TO_SLOT[itemEquipLoc]
+    -- Don't rebuild if tooltip is already shown for the item
+    if mouseoverLink == lastMouseoverLink and TooltipCompare1:IsShown() then return end
+    lastMouseoverLink = mouseoverLink
 
-		if SHOULD_COMBINE_STATS[itemEquipLoc] then
-			local mouseoverStats = parseMouseoverStats(tip, mouseoverLink)
+    local _,_,_,_,_,_,_,_, itemEquipLoc = C_Item.GetItemInfo(mouseoverLink)
+    if not INV_TYPE_TO_SLOT[itemEquipLoc] then
+      hideCompareTooltips()
+      return
+    end
 
-			local compareLines, compareStats = {}, {}
-			for _, slot in ipairs(slotsToCompare) do
-				local equippedLink = GetInventoryItemLink('player', slot)
-				if equippedLink then
-					updateTooltipAnchors(AnchorTip, currentTooltip, slot)
+    local AnchorTip      = GameTooltip
+    local currentTooltip = TooltipCompare1
+    local slotsToCompare = INV_TYPE_TO_SLOT[itemEquipLoc]
 
-					local currentLines, currentStats = parseCompareStats(currentTooltip, equippedLink, currentTooltip == TooltipCompare1)
-					tAppendAll(compareLines, currentLines)
-					mergeAndSumTables(compareStats, currentStats)
+    if SHOULD_COMBINE_STATS[itemEquipLoc] then
+      local mouseoverStats = parseMouseoverStats(tip, mouseoverLink)
 
-					AnchorTip      = TooltipCompare1
-					currentTooltip = TooltipCompare2
-				end
-			end
+      local compareLines, compareStats = {}, {}
+      for _, slot in ipairs(slotsToCompare) do
+        local equippedLink = GetInventoryItemLink('player', slot)
+        if equippedLink then
+          updateTooltipAnchors(AnchorTip, currentTooltip, slot)
 
-			-- Need to wait until after for loop before formatting so that combined stats is finished
-			formatTooltip(TooltipCompare1, compareLines, compareStats, mouseoverStats)
-			formatTooltip(TooltipCompare2, {}, {}, {})
-		else
-			local mouseoverStats = parseMouseoverStats(tip, mouseoverLink)
+          local currentLines, currentStats = parseCompareStats(currentTooltip, equippedLink, currentTooltip == TooltipCompare1)
+          tAppendAll(compareLines, currentLines)
+          mergeAndSumTables(compareStats, currentStats)
 
-			for _, slot in ipairs(slotsToCompare) do
-				local equippedLink = GetInventoryItemLink('player', slot)
-				if equippedLink then
-					updateTooltipAnchors(AnchorTip, currentTooltip, slot)
+          AnchorTip      = TooltipCompare1
+          currentTooltip = TooltipCompare2
+        end
+      end
 
-					local compareLines, compareStats = parseCompareStats(currentTooltip, equippedLink, true)
-					formatTooltip(currentTooltip, compareLines, compareStats, mouseoverStats)
+      -- Need to wait until after for loop before formatting so that combined stats is finished
+      formatTooltip(TooltipCompare1, compareLines, compareStats, mouseoverStats)
+      formatTooltip(TooltipCompare2, {}, {}, {})
+    else
+      local mouseoverStats = parseMouseoverStats(tip, mouseoverLink)
 
-					AnchorTip      = TooltipCompare1
-					currentTooltip = TooltipCompare2
-				end
-			end
-		end
-	end)
+      for _, slot in ipairs(slotsToCompare) do
+        local equippedLink = GetInventoryItemLink('player', slot)
+        if equippedLink then
+          updateTooltipAnchors(AnchorTip, currentTooltip, slot)
+
+          local compareLines, compareStats = parseCompareStats(currentTooltip, equippedLink, true)
+          formatTooltip(currentTooltip, compareLines, compareStats, mouseoverStats)
+
+          AnchorTip      = TooltipCompare1
+          currentTooltip = TooltipCompare2
+        end
+      end
+    end
+  end)
 end)
 
 GameTooltip:HookScript('OnHide', function()
-  TooltipCompare1:Hide()
-  TooltipCompare2:Hide()
+  -- Prevent AH tooltips from constantly flickering
+  hidePending = true
+  RunNextFrame(function()
+    if not hidePending then return end
+    hidePending        = false
+    lastMouseoverLink  = nil
+    hideCompareTooltips()
+  end)
 end)
 
 -- This is a much simpler way to do it, but repeatedly mousing over items quickly will cause the same lag as before
 --[[local function test(self, anchorFrame)
   if not IsModifiedClick("COMPAREITEMS") and not GetCVarBool("alwaysCompareItems") then return end
-	local tooltip, shoppingTooltip1, shoppingTooltip2;
-	tooltip, anchorFrame, shoppingTooltip1, shoppingTooltip2 = GameTooltip_InitializeComparisonTooltips(self, anchorFrame);
+  local tooltip, shoppingTooltip1, shoppingTooltip2;
+  tooltip, anchorFrame, shoppingTooltip1, shoppingTooltip2 = GameTooltip_InitializeComparisonTooltips(self, anchorFrame);
 
-	local primaryItemShown, secondaryItemShown = shoppingTooltip1:SetCompareItem(shoppingTooltip2, tooltip);
+  local primaryItemShown, secondaryItemShown = shoppingTooltip1:SetCompareItem(shoppingTooltip2, tooltip);
 
-	GameTooltip_AnchorComparisonTooltips(tooltip, anchorFrame, shoppingTooltip1, shoppingTooltip2, primaryItemShown, secondaryItemShown);
+  GameTooltip_AnchorComparisonTooltips(tooltip, anchorFrame, shoppingTooltip1, shoppingTooltip2, primaryItemShown, secondaryItemShown);
 
-	-- We have to call this again because :SetOwner clears the tooltip.
-	shoppingTooltip1:SetCompareItem(shoppingTooltip2, tooltip);
-	shoppingTooltip1:Show();
+  -- We have to call this again because :SetOwner clears the tooltip.
+  shoppingTooltip1:SetCompareItem(shoppingTooltip2, tooltip);
+  shoppingTooltip1:Show();
 end
 GameTooltip:HookScript('OnShow', function(self, anchorFrame)
   test(self, anchorFrame)
