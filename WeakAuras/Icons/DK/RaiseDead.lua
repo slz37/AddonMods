@@ -4,8 +4,6 @@ if addonMods.myClass ~= 'DEATHKNIGHT' then return end
 
 local texture	= addonMods.defaultTexture
 local font		= addonMods.defaultFont
-local fontFlags = 'OUTLINE, SLUG'
----@cast fontFlags string
 
 local ns = EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
 if not ns then return end

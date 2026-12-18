@@ -22,6 +22,7 @@
 ---@field BarFramePool table<string, any>
 ---@field IconFramePool table<string, any>
 ---@field MouseFrame table<string, any>
+---@field lootLists table<string, any>
 ---@field RegisterEventHandler fun(event: string, func: fun())
 ---@field UnregisterEventHandler fun(event: string, func: fun())
 ---@field RegisterUnitEventHandler fun(event: string, unit:string, func: fun())

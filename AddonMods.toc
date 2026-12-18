@@ -42,6 +42,7 @@ Miscellaneous\EUIActiveTextColor.lua
 Miscellaneous\EUIShowFriendlyNameplates.lua
 Miscellaneous\ExBossCountdownFix.lua
 Miscellaneous\NSRTAutoHide.lua
+Miscellaneous\RCAutoRoll_Data.lua
 Miscellaneous\RCAutoRoll.lua
 Miscellaneous\TooltipCompareGear.lua
 

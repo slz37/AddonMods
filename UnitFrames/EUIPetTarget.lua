@@ -2,7 +2,9 @@
 local _, addonMods = ...
 if not EllesmereUI then return end
 
-local font = addonMods.defaultFont
+local font 			= addonMods.defaultFont
+local fontFlags = 'OUTLINE, SLUG'
+---@cast fontFlags string
 
 local VALID_SPECS = {
 	[252] = true, -- Unholy
@@ -12,7 +14,7 @@ local VALID_SPECS = {
 }
 
 local PetTarget = PetFrame:CreateFontString()
-PetTarget:SetFont(font, 12, 'OUTLINE, SLUG')
+PetTarget:SetFont(font, 12, fontFlags)
 
 local function checkPetTarget()
 	local targetName = UnitName('pettarget')
