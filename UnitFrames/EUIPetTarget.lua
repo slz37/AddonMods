@@ -11,14 +11,8 @@ local VALID_SPECS = {
 	[267] = true, -- Destruction
 }
 
-local PetTarget
-local function createText()
-	local PetFrame = _G['EllesmereUIUnitFrames_Pet']._textOverlay
-
-	PetTarget = PetFrame:CreateFontString()
-	PetTarget:SetPoint('CENTER', PetFrame, 'CENTER', 0, 0)
-	PetTarget:SetFont(font, 12, 'OUTLINE, SLUG')
-end
+local PetTarget = PetFrame:CreateFontString()
+PetTarget:SetFont(font, 12, 'OUTLINE, SLUG')
 
 local function checkPetTarget()
 	local targetName = UnitName('pettarget')
@@ -46,11 +40,12 @@ local function checkSpec()
 	end
 end
 
----@param isLogin boolean
----@param isReload boolean
-local function playerEnteringWorld(_, isLogin, isReload)
-	if isLogin or isReload then createText() end
+local function playerEnteringWorld()
+	local PetFrame = _G['EllesmereUIUnitFrames_Pet']._textOverlay
+	PetTarget:SetPoint('CENTER', PetFrame, 'CENTER', 0, 0)
 	checkSpec()
+
+	addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', playerEnteringWorld)
 end
 
 -- Event Registration
