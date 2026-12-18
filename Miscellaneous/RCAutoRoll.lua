@@ -22,15 +22,6 @@ for _, class in pairs(classes) do
 	ignoreList[class]         = {}
 end
 
-bisList['PRIEST'] = {
-	['Venomkeeper\'s Horrific Cowl'] = {['id'] = {271874}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Head',  	 ['note'] = '', ['isSet'] = false},
-	['Silken Voodoo Drape'] 				 = {['id'] = {268253}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Back',  	 ['note'] = '', ['isSet'] = false},
-	['Venomwoven Icon'] 						 = {['id'] = {270926}, ['track'] = 'Mythic', ['equipped'] = false, ['slot'] = 'Chest', 	 ['note'] = '', ['isSet'] = false},
-	['Grasps of the Eternal Shadow'] = {['id'] = {268243}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Hands', 	 ['note'] = '', ['isSet'] = false},
-	['Hex Lord\'s Dooming Idol'] 	   = {['id'] = {270169}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Trinket', ['note'] = 'bis ulatek', ['isSet'] = false},
-	['Jan\'thrazet, the Soul Fang']  = {['id'] = {271092}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'MH',  	   ['note'] = '', ['isSet'] = false},
-	['Spine of the Hissing Abyss']   = {['id'] = {268197}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'OH',  	   ['note'] = '', ['isSet'] = false},
-}
 bisList['DEMONHUNTER'] = {
 	['Gaze of the Coiled Watcher']	= {['id'] = {271537}, ['track'] = '344', 	 	['equipped'] = false, ['slot'] = 'Head',  	  ['note'] = '', ['isSet'] = false},
 	['Aqirbane Reliquary']					= {['id'] = {268265}, ['track'] = '344', 	 	['equipped'] = false, ['slot'] = 'Neck',  	  ['note'] = '', ['isSet'] = false},
@@ -47,8 +38,17 @@ offspecBISList['DEMONHUNTER'] = {
 	['Zul\'jin\'s Guillotine Technique'] = {['id'] = {270173}, ['track'] = '344', ['equipped'] = false, ['slot'] = 'Trinket', ['note'] = 'BIS Havoc', ['isSet'] = false},
 	['Voracious Heart of Ula\'tek']			 = {['id'] = {270175}, ['track'] = '344', ['equipped'] = false, ['slot'] = 'Trinket', ['note'] = 'BIS Havoc', ['isSet'] = false},
 }
+bisList['PRIEST'] = {
+	['Venomkeeper\'s Horrific Cowl'] = {['id'] = {271874}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Head',  	 ['note'] = '', ['isSet'] = false},
+	['Silken Voodoo Drape'] 				 = {['id'] = {268253}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Back',  	 ['note'] = '', ['isSet'] = false},
+	['Venomwoven Icon'] 						 = {['id'] = {270926}, ['track'] = 'Mythic', ['equipped'] = false, ['slot'] = 'Chest', 	 ['note'] = '', ['isSet'] = false},
+	['Grasps of the Eternal Shadow'] = {['id'] = {268243}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Hands', 	 ['note'] = '', ['isSet'] = false},
+	['Hex Lord\'s Dooming Idol'] 	   = {['id'] = {270169}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'Trinket', ['note'] = 'bis ulatek', ['isSet'] = false},
+	['Jan\'thrazet, the Soul Fang']  = {['id'] = {271092}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'MH',  	   ['note'] = '', ['isSet'] = false},
+	['Spine of the Hissing Abyss']   = {['id'] = {268197}, ['track'] = '344', 	 ['equipped'] = false, ['slot'] = 'OH',  	   ['note'] = '', ['isSet'] = false},
+}
 
-local TRACKS	   = {Adventurer = 1, Veteran = 2, Champion = 3, Hero = 4, Myth = 5, Mythic = 5, ['344'] = 6}
+local TRACKS	   = {Adventurer = 1, Veteran = 2, Champion = 3, Hero = 4, Heroic = 4, Myth = 5, Mythic = 5, ['344'] = 6, ['389'] = 6}
 local trackCache = {}
 
 ---@param link string
@@ -106,15 +106,34 @@ local function buildOwned()
 		if rank > (owned[id] or -1) then owned[id] = rank end
 	end
 
-	for slot = 1, 19 do
-		add(GetInventoryItemLink('player', slot))
-	end
+	for slot = 1, 19 do add(GetInventoryItemLink('player', slot)) end
 	for bag = 0, NUM_BAG_SLOTS + 1 do
-		for slot = 1, C_Container.GetContainerNumSlots(bag) do
-			add(C_Container.GetContainerItemLink(bag, slot))
-		end
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do add(C_Container.GetContainerItemLink(bag, slot)) end
 	end
 	return owned
+end
+
+---@return number
+local function countEquippedTier()
+	local _,_, classId = UnitClass('player')
+	local specIndex = GetSpecialization()
+	local specId = specIndex and GetSpecializationInfo(specIndex)
+	if not classId or not specId then return 0 end
+
+	local setId
+	local itemSets = C_LootJournal.GetItemSets(classId, specId)
+	for _, set in ipairs(itemSets or {}) do setId = set.setID end
+	if not setId then return 0 end
+
+	local count = 0
+	for slot = 1, 19 do
+		local link = GetInventoryItemLink('player', slot)
+		if link then
+			local itemSetId = select(16, C_Item.GetItemInfo(link))
+			if itemSetId == setId then count = count + 1 end
+		end
+	end
+	return count
 end
 
 ---@param entry table<string, any>
@@ -135,9 +154,7 @@ local function setNoteEquipped(items)
 	for _, itemData in pairs(items) do
 		if itemData.isSet then
 			setItems[#setItems + 1] = itemData
-			if itemData.equipped then
-				equipped = equipped + 1
-			end
+			if itemData.equipped then equipped = equipped + 1 end
 		end
 	end
 
@@ -158,14 +175,16 @@ local function updateList(list, owned)
 		local ids = type(entry.id) == 'table' and entry.id or {entry.id}
 		local minRank = TRACKS[entry.track or ''] or 0
 
-		entry.equipped = false
+		-- Require all id's for entry to be equipped
+		local allOwned = #ids > 0
 		for _, itemId in ipairs(ids) do
 			local rank = owned[itemId]
-			if rank and rank >= minRank then
-				entry.equipped = true
+			if not rank or rank < minRank then
+				allOwned = false
 				break
 			end
 		end
+		entry.equipped = allOwned
 	end
 	setNoteEquipped(list)
 end
@@ -205,36 +224,34 @@ local function autoRoll(entry, button, msg, note, itemLink)
 	lootFrame:OnRoll(entry, button)
 end
 
-
 ---@param entry table<string, any>
 ---@param bis table<string, any>
 ---@param upgrade table<string, any>
 ---@return boolean
 local function shouldRollUpgrade(entry, bis, upgrade)
+	-- Equipped check already handles table entries
+	if type(entry.slot) == 'table' then return true end
+
 	local slot    = entry.slot
 	local twoSlot = (slot == 'Ring' or slot == 'Trinket')
 	local ranks   = {}
 
 	-- Any equipped BIS item in this slot counts as rank 0, which nothing can beat
 	for _, v in pairs(bis[addonMods.myClass]) do
-		if v.slot == slot and v.equipped then
-			ranks[#ranks + 1] = 0
-		end
+		if v.slot == slot and v.equipped then ranks[#ranks + 1] = 0 end
 	end
 	-- Equipped upgrade items count as their priority (no priority = lowest)
 	for _, v in pairs(upgrade[addonMods.myClass]) do
-		if v.slot == slot and v.equipped then
-			ranks[#ranks + 1] = v.priority
-		end
+		if v.slot == slot and v.equipped then ranks[#ranks + 1] = v.priority or math.huge end
 	end
 
-	table.sort(ranks) -- best (lowest number) first
+	table.sort(ranks)
 
 	local needed = twoSlot and 2 or 1
-	if #ranks < needed then return true end -- open slot, always an upgrade
+	if #ranks < needed then return true end
 
 	-- Only an upgrade if strictly better than the weakest item it would replace
-	return entry.priority < ranks[needed]
+	return (entry.priority or math.huge) < ranks[needed]
 end
 
 -- Override RCLC update method for loot frame
@@ -268,11 +285,18 @@ hooksecurefunc(lootFrame, 'Update', function(self)
 
 				local dropRank = TRACKS[getTrack(itemLink) or '']
 
-				local bisEntry            = trackMatches(bisList[addonMods.myClass][itemName], dropRank)
-				local upgradeEntry        = trackMatches(upgradeList[addonMods.myClass][itemName], dropRank)
-				local transmogEntry       = trackMatches(transmogList[addonMods.myClass][itemName], dropRank)
-				local offspecBISEntry     = trackMatches(offspecBISList[addonMods.myClass][itemName], dropRank)
-				local offspecUpgradeEntry = trackMatches(offspecUpgradeList[addonMods.myClass][itemName], dropRank)
+				-- Skip curios when 4-set complete
+				local tierComplete = countEquippedTier() >= 4
+				local function skipIfTierDone(e)
+					if tierComplete and e and e.isSet then return end
+					return e
+				end
+
+				local bisEntry            = skipIfTierDone(trackMatches(bisList[addonMods.myClass][itemName], dropRank))
+				local upgradeEntry        = skipIfTierDone(trackMatches(upgradeList[addonMods.myClass][itemName], dropRank))
+				local transmogEntry       = skipIfTierDone(trackMatches(transmogList[addonMods.myClass][itemName], dropRank))
+				local offspecBISEntry     = skipIfTierDone(trackMatches(offspecBISList[addonMods.myClass][itemName], dropRank))
+				local offspecUpgradeEntry = skipIfTierDone(trackMatches(offspecUpgradeList[addonMods.myClass][itemName], dropRank))
 				local ignoreEntry         = ignoreList[addonMods.myClass][itemName]
 				
 				-- Ignore
