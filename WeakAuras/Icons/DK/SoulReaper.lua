@@ -139,4 +139,4 @@ end
 -- Event Registration
 addonMods.RegisterEventHandler('PLAYER_LOGIN', checkSR)
 addonMods.RegisterEventHandler('TRAIT_CONFIG_UPDATED', checkSR)
-addonMods.RegisterEventHandler('PLAYER_SPECIALIZATION_CHANGED', checkSR)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', checkSR)

@@ -106,4 +106,4 @@ end
 
 -- Event Registration
 addonMods.RegisterEventHandler('PLAYER_LOGIN', checkSpec)
-addonMods.RegisterEventHandler('PLAYER_SPECIALIZATION_CHANGED', checkSpec)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', checkSpec)

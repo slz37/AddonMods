@@ -305,9 +305,7 @@ local function unitSpellCastEvent(_, unit)
 	end)
 end
 
----@param unit string
-local function specChanged(_, unit)
-	if unit and unit ~= 'player' then return end
+local function specChanged()
 	if not CastBar then return end
 	if isCasterLayout() == currentIsCaster then return end
 
@@ -340,5 +338,5 @@ addonMods.RegisterUnitEventHandler('UNIT_SPELLCAST_CHANNEL_UPDATE', 'player', un
 addonMods.RegisterUnitEventHandler('UNIT_SPELLCAST_EMPOWER_START', 'player', unitSpellCastEvent)
 addonMods.RegisterUnitEventHandler('UNIT_SPELLCAST_EMPOWER_STOP', 'player', unitSpellCastEvent)
 addonMods.RegisterUnitEventHandler('UNIT_SPELLCAST_EMPOWER_UPDATE', 'player', unitSpellCastEvent)
-addonMods.RegisterEventHandler('PLAYER_SPECIALIZATION_CHANGED', specChanged)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', specChanged)
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', playerEnteringWorld)

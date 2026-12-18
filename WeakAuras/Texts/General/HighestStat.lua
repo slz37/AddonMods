@@ -190,6 +190,7 @@ local function anchorToIcon()
 	currentIcon = icon
 end
 
+-- Event Registration
 hooksecurefunc(ns, 'LayoutCDMBar', anchorToIcon)
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
 
@@ -201,4 +202,4 @@ addonMods.RegisterEventHandler('TRAIT_CONFIG_UPDATED', Queue)
 addonMods.RegisterEventHandler('PLAYER_REGEN_ENABLED', Queue)
 addonMods.RegisterEventHandler('PLAYER_REGEN_DISABLED', Queue)
 addonMods.RegisterUnitEventHandler('UNIT_AURA', 'player', Queue)
-addonMods.RegisterEventHandler('PLAYER_SPECIALIZATION_CHANGED', Queue)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', Queue)

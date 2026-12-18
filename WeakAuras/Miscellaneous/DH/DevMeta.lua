@@ -25,5 +25,6 @@ local function checkSpec()
 	end
 end
 
-addonMods.RegisterEventHandler('PLAYER_SPECIALIZATION_CHANGED', checkSpec)
+-- Event Registration
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', checkSpec)
+addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', checkSpec)
