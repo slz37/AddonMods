@@ -1,6 +1,6 @@
 ## Interface: 120105
 ## Title: AddonMods
-## OptionalDeps: Dominos, BasicMinimap, BigWigs, TipTac, Grid2, EllesmereUI, EllesmereUICooldownManager, ExwindTools, EXBoss, RCLootCouncil, NorthernSkyRaidTools
+## OptionalDeps: Dominos, BasicMinimap, BigWigs, TipTac, Grid2, EllesmereUI, EllesmereUICooldownManager, ExwindTools, EXBoss, RCLootCouncil, NorthernSkyRaidTools, RaiderIO
 ## SavedVariables: SpellCounterDB
 ## SavedVariablesPerCharacter: combatStartTime, currentEncounter
 
@@ -64,6 +64,7 @@ WeakAuras\Icons\General\ExternalDefensives.lua
 WeakAuras\Icons\General\MissingRaidBuffs.lua
 WeakAuras\Icons\General\RaidBuffReminders.lua
 
+WeakAuras\Icons\DK\RaiseDead.lua
 WeakAuras\Icons\DK\SoulReaper.lua
 
 WeakAuras\Icons\Priest\AngelicFeather.lua
