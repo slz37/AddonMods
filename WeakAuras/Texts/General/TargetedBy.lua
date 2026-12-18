@@ -1,5 +1,6 @@
 ---@type string, addonMods
 local _, addonMods = ...
+if not RaiderIO then return end
 
 local font      = addonMods.defaultFont
 local fontFlags = 'OUTLINE, SLUG'
@@ -8,83 +9,91 @@ local fontFlags = 'OUTLINE, SLUG'
 local VALID_ZONES = {
 	['Dornogal']        = true,
 	['Silvermoon City'] = true,
+	['Stormwind City']  = true,
+	['Orgrimmar'] 			= true,
 }
+local BASE_TEXT = 'Targeted by:'
 
+local display
 local Ticker
 
 -- Create visuals
-local BASE_TEXT    = 'Targeted by:'
 local TargetedText = UIParent:CreateFontString(nil, 'OVERLAY')
 
 TargetedText:SetPoint('CENTER', 600, 100)
 TargetedText:SetFont(font, 24, fontFlags)
 TargetedText:SetJustifyH('LEFT')
 
+---@param unit string
+local function parseUnit(unit)
+	local targetsMe = UnitIsUnit(unit .. 'target', 'player')
+	if not issecretvalue(targetsMe) and targetsMe then
+		local unitName        = UnitName(unit)
+		local _, englishClass = UnitClass(unit)
+		local color 					= RAID_CLASS_COLORS[englishClass]['colorStr']
+
+		-- Guild Name/Rank
+		local guildName, guildRankName = GetGuildInfo(unit)
+		local guildFormatted
+		if guildName then
+			guildFormatted = ' <' .. guildName .. '>' .. ' - ' .. guildRankName
+		else
+			guildFormatted = ''
+		end
+
+		-- Mythic Prog/M+ Rating
+		local rio    = RaiderIO.GetProfile(unit)
+		local curMP  = rio and rio.mythicKeystoneProfile and rio.mythicKeystoneProfile.currentScore
+		local mainMP = rio and rio.mythicKeystoneProfile and rio.mythicKeystoneProfile.mainCurrentScore
+
+		local curRaid
+		if rio and rio.raidProfile and rio.raidProfile.progress then
+			for _, tab in pairs(rio.raidProfile.progress) do
+				local diffId    = tab.difficulty
+				local maxBosses = tab.raid and tab.raid.bossCount
+				local ordinal 	= tab.raid and tab.raid.ordinal
+				if diffId == 3 and ordinal == 1 and maxBosses then
+					curRaid = tab.progressCount .. '/' .. maxBosses .. 'M'
+				end
+			end
+		end
+
+		local mainRaid
+		if rio and rio.raidProfile and rio.raidProfile.mainProgress then
+			for _, tab in pairs(rio.raidProfile.mainProgress) do
+				local diffId    = tab.difficulty
+				local maxBosses = tab.raid and tab.raid.bossCount
+				local ordinal 	= tab.raid and tab.raid.ordinal
+				if diffId == 3 and ordinal == 1 and maxBosses then
+					mainRaid = tab.progressCount .. '/' .. maxBosses .. 'M'
+				end
+			end
+		end
+
+		local rioText = ''
+		if curMP and curMP > 0   then rioText = 'M+ ' .. curMP																										 end
+		if mainMP and mainMP > 0 then rioText = rioText .. (rioText ~= '' and '\n' or '') .. 'M+ Main ' .. mainMP  end
+		if curRaid  						 then rioText = rioText .. (rioText ~= '' and '\n' or '') .. curRaid							 end
+		if mainRaid     				 then rioText = rioText .. (rioText ~= '' and '\n' or '') .. 'Main ' .. mainRaid   end
+
+		-- Add to display
+		if string.len(display) > 0 then
+			display = display .. '\n' .. '|c' .. color .. unitName .. '|r' .. guildFormatted .. '\n' .. rioText
+		else
+			display = '|c' .. color .. unitName .. '|r' .. guildFormatted .. '\n' .. rioText
+		end
+		display = display .. '\n'
+	end
+end
+
 local function checkTargets()
 	local nameplates = C_NamePlate.GetNamePlates()
   local numUnits   = #nameplates
-	local display    = BASE_TEXT
+	display   			 = BASE_TEXT
 
 	for i = 1, numUnits do
-		local unit			 = nameplates[i].unitToken
-		local unitExists = UnitIsUnit(unit .. 'target', 'player')
-		if not issecretvalue(unitExists) and unitExists then
-			local unitName        = UnitName(unit)
-			local _, englishClass = UnitClass(unit)
-			local color 					= RAID_CLASS_COLORS[englishClass]['colorStr']
-
-			-- Guild Name/Rank
-			local guildName, guildRankName = GetGuildInfo(unit)
-			local guildFormatted
-			if guildName then
-				guildFormatted = ' <' .. guildName .. '>' .. ' - ' .. guildRankName
-			else
-				guildFormatted = ''
-			end
-
-			-- Mythic Prog/M+ Rating
-			local rio  = RaiderIO.GetProfile(unit)
-			local cur  = rio and rio.mythicKeystoneProfile and rio.mythicKeystoneProfile.currentScore
-			local main = rio and rio.mythicKeystoneProfile and rio.mythicKeystoneProfile.mainCurrentScore
-
-			local prog, diff
-			if rio and rio.raidProfile and rio.raidProfile.progress then
-				for _, tab in pairs(rio.raidProfile.progress) do
-					local diffId    = tab.difficulty
-					local maxBosses = tab.raid and tab.raid.bossCount
-					if diffId == 3 and maxBosses then
-						diff = 'M'
-						prog = tab.progressCount .. '/' .. maxBosses .. diff
-					end
-				end
-			end
-
-			local mainProg, mainDiff
-			if rio and rio.raidProfile and rio.raidProfile.mainProgress then
-				for _, tab in pairs(rio.raidProfile.mainProgress) do
-					local diffId    = tab.difficulty
-					local maxBosses = tab.raid and tab.raid.bossCount
-					if diffId == 3 and maxBosses then
-						mainDiff = 'M'
-						mainProg = tab.progressCount .. '/' .. maxBosses .. mainDiff
-					end
-				end
-			end
-
-			local rioText = ''
-			if cur and cur > 0   then rioText = 'M+ ' .. cur																										 end
-			if main and main > 0 then rioText = rioText .. (rioText ~= '' and '\n' or '') .. 'M+ Main ' .. main  end
-			if prog 						 then rioText = rioText .. (rioText ~= '' and '\n' or '') .. prog								 end
-			if mainProg 				 then rioText = rioText .. (rioText ~= '' and '\n' or '') .. 'Main ' .. mainProg end
-
-			-- Add to display
-			if string.len(display) > 0 then
-				display = display .. '\n' .. '|c' .. color .. unitName .. '|r' .. guildFormatted .. '\n' .. rioText
-			else
-				display = '|c' .. color .. unitName .. '|r' .. guildFormatted .. '\n' .. rioText
-			end
-			display = display .. '\n'
-		end
+		local unit = nameplates[i].unitToken
+		parseUnit(unit)
 	end
 
 	TargetedText:SetText(display)
