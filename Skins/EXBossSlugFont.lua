@@ -19,11 +19,12 @@ local modules = {
 
   ['FlashText']       = {},
   ['FlashTextMedium'] = {'font_text'},
-  ['IconAlert']       = {'font_text',   'font_time', 'font_stacks'},
-  ['Countdown']       = {'font_text',   'font_time'},
-  ['CastProgressBar'] = {'font_spell',  'font_timer'},
-  ['RingProgress']    = {'font_spell',  'font_timer'},
-  ['ExtraShieldBar']  = {'font_spell',  'font_timer'},
+  ['IconAlert']       = {'font_text',  'font_time', 'font_stacks'},
+  ['Countdown']       = {'font_text',  'font_time'},
+  ['CastProgressBar'] = {'font_spell', 'font_timer'},
+  ['RingProgress']    = {'font_spell', 'font_timer'},
+  ['ExtraShieldBar']  = {'font_spell', 'font_timer'},
+	['DungeonExtras']   = {'font_spell', 'font_timer'},
   --['TimerBar']        = {},
 
   ['Tools.MythicCast']       = {'font_spell', 'font_target', 'font_timer'},
@@ -49,6 +50,23 @@ for module, texts in pairs(modules) do
       ui:RefreshVisuals()
     else
       ExwindTools.UI:NotifyModuleValueChanged(moduleName, '*', 'committed')
+    end
+  end
+end
+
+do
+  local Store = ExBoss.TrashCD and ExBoss.TrashCD.Store
+  local settings = Store and Store.GetRuntimeSettings and Store.GetRuntimeSettings()
+  local textCfg = settings and settings.nameplateIconText
+
+  if type(textCfg) == 'table' and textCfg.outline ~= 'OUTLINE, SLUG' then
+    local ok = Store.SetConfigValue({ 'settings', 'nameplateIconText', 'outline' }, 'OUTLINE, SLUG')
+    if ok == true then
+      local Runtime = ExBoss.TrashCD.Runtime
+      if Runtime and Runtime.RefreshAllActiveNameplates then
+        Runtime:RefreshAllActiveNameplates('slug-outline', false)
+      end
+      ExwindTools.UI:NotifyModuleValueChanged('ExBoss.TrashCD', '*', 'committed')
     end
   end
 end

@@ -72,7 +72,6 @@ local function checkSpec()
 	local specId 			= C_SpecializationInfo.GetSpecializationInfo(specIndex)
 	local isValidSpec = VALID_SPECS[specId]
 
-	addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', checkSpec)
 	if isValidSpec then
 		addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', checkPet)
 		addonMods.RegisterEventHandler('PLAYER_MOUNT_DISPLAY_CHANGED', checkPet)
@@ -84,6 +83,8 @@ local function checkSpec()
 		addonMods.UnregisterEventHandler('PLAYER_MOUNT_DISPLAY_CHANGED', checkPet)
 		addonMods.UnregisterUnitEventHandler('UNIT_PET', 'player', checkPet)
 	end
+
+	addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', checkSpec)
 end
 
 -- Event Registration
