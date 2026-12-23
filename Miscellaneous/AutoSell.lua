@@ -1,26 +1,29 @@
 ---@type string, addonMods
 local _, addonMods = ...
 
-local SELL_BELOW_ILVL = 200
-local SELL_INTERVAL   = 0.15
+local ILVL_SELL_THRESHOLD = 200
+local SELL_INTERVAL   		= 0.15
 
 local Ticker
+local currentExpansionId = GetExpansionLevel()
 
 ---@return number?, number?
 local function findItemToSell()
 	for bag = 0, NUM_BAG_SLOTS do
-		local numSlots = C_Container.GetContainerNumSlots(bag)
-		for slot = 1, numSlots do
+		for slot = 1, C_Container.GetContainerNumSlots(bag) do
 			local itemInfo = C_Container.GetContainerItemInfo(bag, slot)
+
 			if itemInfo and itemInfo.itemID and not itemInfo.isLocked then
-				local itemLink = itemInfo.hyperlink
-				local _,_,_, itemLevel, _,_,_,_,_,_, itemSellPrice = C_Item.GetItemInfo(itemLink)
+				local itemLink 		= itemInfo.hyperlink
+				local _,_,_, itemLevel, _, itemType, _,_,_,_, itemSellPrice, _,_,_, expansionId = C_Item.GetItemInfo(itemLink)
+				local isContainer = itemType == 'Container' -- Don't sell bags
 
-				if itemLevel and C_Item.IsEquippableItem(itemLink) then
-					local effectiveLevel = select(1, C_Item.GetDetailedItemLevelInfo(itemLink)) or itemLevel
-
-					if effectiveLevel < SELL_BELOW_ILVL and itemSellPrice and itemSellPrice > 0 then
+				if itemSellPrice and itemSellPrice > 0 and not isContainer then
+					if expansionId and expansionId < currentExpansionId then
 						return bag, slot
+					elseif itemLevel and C_Item.IsEquippableItem(itemLink) then
+						local effectiveLevel = C_Item.GetDetailedItemLevelInfo(itemLink) or itemLevel
+						if effectiveLevel < ILVL_SELL_THRESHOLD then return bag, slot end
 					end
 				end
 			end
