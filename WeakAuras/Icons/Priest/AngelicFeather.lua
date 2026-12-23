@@ -122,11 +122,15 @@ local function anchorToIcon()
   Container:ClearAllPoints()
   Container:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0)
 
-  StacksFrame:ClearAllPoints()
-  StacksFrame:SetParent(icon)
-  StacksFrame:SetAllPoints(icon)
+	StacksFrame:ClearAllPoints()
+	StacksFrame:SetParent(icon)
+	StacksFrame:SetAllPoints(icon)
 	StacksFrame:SetFrameStrata('HIGH')
-	StacksFrame:SetFrameLevel(icon:GetFrameLevel() + 20)
+	StacksFrame:SetFrameLevel(100)
+
+	-- Required to force stacks above aura container
+	StacksFrame:SetFixedFrameStrata(true)
+	StacksFrame:SetFixedFrameLevel(true)
 
   iconFound = true
   addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
