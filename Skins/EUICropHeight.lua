@@ -9,18 +9,20 @@ local PP    = EllesmereUI.PP
 local onePx = PP.mult
 
 local heightRatios = {
-  ['Cooldowns']         = 68,
-  ['Utility']           = 80,
-  ['Utility Overlay 1'] = 80,
-  ['Utility Overlay 2'] = 80,
-  ['Buffs']             = 80.4,
-  ['Defensives']        = 65,
-  ['Trinkets']          = 66,
-  ['Utility (Hidden)']  = 80,
-  ['Starfall Stacks']   = 68,
-  ['Floating Center']   = 77.6,
-  ['Floating Left']     = 77.6,
-  ['Floating Right']    = 77.6,
+  ['Cooldowns']         	= 68,
+  ['Utility']           	= 80,
+  ['Utility Overlay 1'] 	= 80,
+  ['Utility Overlay 2'] 	= 80,
+  ['Buffs']             	= 80.4,
+  ['Defensives']        	= 65,
+  ['Trinkets']          	= 66,
+  ['Utility (Hidden)']  	= 80,
+  ['Cooldowns Overlay 1'] = 68,
+  ['Cooldowns Overlay 2'] = 68,
+  ['Cooldowns Overlay 3'] = 68,
+  ['Floating Center']   	= 77.6,
+  ['Floating Left']     	= 77.6,
+  ['Floating Right']    	= 77.6,
 }
 
 local specGroupOverrides  = {

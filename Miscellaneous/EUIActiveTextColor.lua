@@ -3,13 +3,15 @@ local _, addonMods = ...
 
 local ACTIVE_COLOR = {0.52549022436142, 1, 0.46666669845581}
 local ALLOWED_BAR_NAMES = {
-  ['Cooldowns']         = true,
-  ['Utility']           = true,
-  ['Utility Overlay 1'] = true,
-  ['Utility Overlay 2'] = true,
-  ['Defensives']        = true,
-  ['Utility (Hidden)']  = true,
-  ['Starfall Stacks']   = true,
+  ['Cooldowns']         	= true,
+  ['Utility']           	= true,
+  ['Utility Overlay 1'] 	= true,
+  ['Utility Overlay 2'] 	= true,
+  ['Defensives']        	= true,
+  ['Utility (Hidden)']  	= true,
+  ['Cooldowns Overlay 1'] = true,
+  ['Cooldowns Overlay 2'] = true,
+  ['Cooldowns Overlay 3'] = true,
 }
 
 local watched = setmetatable({}, {__mode = 'k'})  -- cooldown widget -> state
