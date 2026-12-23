@@ -14,6 +14,8 @@ local BASE_SPELL_ID = 1245412
 local AURA_ID 			= 1245523
 local ICON_ID 			= 1273724
 
+local currentIcon
+
 local DurationFormatter = C_StringUtil.CreateNumericRuleFormatter()
 DurationFormatter:SetBreakpoints({
 	{threshold = 0,     format = '%d'},
@@ -77,7 +79,7 @@ Container:AddAuraGroup('rt', 'HELPFUL|PLAYER', {
 		-- Stack levels so multiple borders layer predictably instead of z-fighting.
 		local levelOffset = 2
 		Border:SetFrameLevel(auraButton:GetFrameLevel() + 2 + levelOffset)
-		
+
 		-- Pixel glow
 		local Glows = EllesmereUI.Glows
 		local Glow = CreateFrame('Frame', nil, auraButton)
@@ -93,7 +95,6 @@ Container:AddAuraGroup('rt', 'HELPFUL|PLAYER', {
 			speed     = 4,
 			r = 1, g = 0.788, b = 0.137,
 		}, 47, 32, 'engine')
-		-- Let the button play/stop the glow along with its aura
 		if auraButton.AddAuraShownAnimation and Glow._euiAnimAnts then
 			for _, group in ipairs(Glow._euiAnimAnts.groups) do
 				auraButton:AddAuraShownAnimation(group)
@@ -101,14 +102,6 @@ Container:AddAuraGroup('rt', 'HELPFUL|PLAYER', {
 		end
 	end,
 })
-
----@param displayName string
----@return string?
-local function findBarKeyByName(displayName)
-  for key, barData in pairs(ns.barDataByKey) do
-    if barData.name == displayName then return key end
-  end
-end
 
 ---@param barKey string
 ---@return table<string, any>?
@@ -124,21 +117,22 @@ local function findIconForSpell(barKey)
   end
 end
 
-local currentIcon = nil
-
-local function anchorToIcon()
-  local barKey = findBarKeyByName('Cooldowns')
-  if not barKey then return end
+---@param barKey string
+local function anchorToIcon(barKey)
+  local barData = ns.barDataByKey[barKey]
+  if not (barData and barData.name == 'Cooldowns') then return end
 
   local icon = findIconForSpell(barKey)
-  if not icon then return end
+  if icon == currentIcon then return end
 
-  if icon ~= currentIcon then
-    Container:ClearAllPoints()
-    Container:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0)
-    currentIcon = icon
-  end
+  currentIcon = icon
+  Container:ClearAllPoints()
+  if icon then Container:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0) end
 end
 
-hooksecurefunc(ns, 'LayoutCDMBar', function(calledBarKey) anchorToIcon() end)
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
+local function anchorAll()
+  for barKey in pairs(ns.barDataByKey) do anchorToIcon(barKey) end
+end
+
+hooksecurefunc(ns, 'LayoutCDMBar', anchorToIcon)
+addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorAll)

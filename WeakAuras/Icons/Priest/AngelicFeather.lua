@@ -14,6 +14,8 @@ local BASE_SPELL_ID = 121536
 local AURA_ID       = 121557
 local ICON_ID       = 642580
 
+local currentIcon
+
 local DurationFormatter = C_StringUtil.CreateNumericRuleFormatter()
 DurationFormatter:SetBreakpoints({
 	{threshold = 0,     format = '%d'},
@@ -87,14 +89,6 @@ local StacksText = StacksFrame:CreateFontString(nil, 'OVERLAY')
 StacksText:SetPoint('TOPRIGHT', StacksFrame, 'TOPRIGHT', 3, 0)
 StacksText:SetFont(font, 12, fontFlags)
 
----@param displayName string
----@return string?
-local function findBarKeyByName(displayName)
-  for key, barData in pairs(ns.barDataByKey) do
-    if barData.name == displayName then return key end
-  end
-end
-
 ---@param barKey string
 ---@return table<string, any>?
 local function findIconForSpell(barKey)
@@ -109,43 +103,44 @@ local function findIconForSpell(barKey)
   end
 end
 
-local iconFound = false
-local function anchorToIcon()
-  if iconFound then return end
-
-  local barKey = findBarKeyByName('Utility (Hidden)')
-  if not barKey then return end
+---@param barKey string
+local function anchorToIcon(barKey)
+  local barData = ns.barDataByKey[barKey]
+  if not (barData and barData.name == 'Utility (Hidden)') then return end
 
   local icon = findIconForSpell(barKey)
-  if not icon then return end
+  if icon == currentIcon then return end
+  currentIcon = icon
 
   Container:ClearAllPoints()
+  StacksFrame:ClearAllPoints()
+  if not icon then
+    StacksFrame:Hide()
+    return
+  end
+
   Container:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0)
 
-	StacksFrame:ClearAllPoints()
-	StacksFrame:SetParent(icon)
-	StacksFrame:SetAllPoints(icon)
-	StacksFrame:SetFrameStrata('HIGH')
-	StacksFrame:SetFrameLevel(100)
+  StacksFrame:SetParent(icon)
+  StacksFrame:SetAllPoints(icon)
+  StacksFrame:SetFrameStrata('HIGH')
+  StacksFrame:SetFrameLevel(100)
 
-	-- Required to force stacks above aura container
-	StacksFrame:SetFixedFrameStrata(true)
-	StacksFrame:SetFixedFrameLevel(true)
-
-  iconFound = true
-  addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
+  -- Required to force stacks above aura container
+  StacksFrame:SetFixedFrameStrata(true)
+  StacksFrame:SetFixedFrameLevel(true)
 end
-
-hooksecurefunc(ns, 'LayoutCDMBar', function(calledBarKey)
-	if iconFound then return end
-	anchorToIcon()
-end)
 
 local function updateCharges()
   local info = C_Spell.GetSpellCharges(BASE_SPELL_ID)
-  StacksText:SetText(tostring(info.currentCharges))
+  if info then StacksText:SetText(tostring(info.currentCharges)) end
 end
 
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', updateCharges)
+local function onEnteringWorld()
+  for barKey in pairs(ns.barDataByKey) do anchorToIcon(barKey) end
+  updateCharges()
+end
+
+hooksecurefunc(ns, 'LayoutCDMBar', anchorToIcon)
+addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', onEnteringWorld)
 addonMods.RegisterEventHandler('SPELL_UPDATE_CHARGES', updateCharges)

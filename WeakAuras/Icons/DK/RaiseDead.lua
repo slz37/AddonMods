@@ -12,7 +12,7 @@ local SPELL_ID = 46585
 local ICON_ID  = 1100170
 local DURATION = 60
 
-local currentIcon, endTime, totemUpdates
+local currentIcon, endTime, totemUpdates, isActive, lastSecond
 
 local Icon = addonMods.NewIcon({
 	w               = 31,
@@ -54,14 +54,6 @@ local Icon = addonMods.NewIcon({
 	},
 })
 
----@param displayName string
----@return string?
-local function findBarKeyByName(displayName)
-  for key, barData in pairs(ns.barDataByKey) do
-    if barData.name == displayName then return key end
-  end
-end
-
 ---@param barKey string
 ---@return table<string, any>?
 local function findIconForSpell(barKey)
@@ -76,78 +68,85 @@ local function findIconForSpell(barKey)
   end
 end
 
-local function anchorToIcon()
-  local barKey = findBarKeyByName('Utility')
-  if not barKey then return end
+---@param barKey string
+local function anchorToIcon(barKey)
+  local barData = ns.barDataByKey[barKey]
+  if not (barData and barData.name == 'Utility') then return end
 
   local icon = findIconForSpell(barKey)
-  if not icon then return end
+  if icon == currentIcon then return end
 
-  if icon ~= currentIcon then
-    Icon:ClearAllPoints()
+  currentIcon = icon
+  Icon:ClearAllPoints()
+  if icon then
     Icon:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0)
-		Icon:SetFrameLevel(icon:GetFrameLevel() + 100)
-    currentIcon = icon
+    Icon:SetFrameLevel(icon:GetFrameLevel() + 100)
   end
 end
 
 local function stopCountdown()
-	totemUpdates = nil
-	Icon:RemoveCallback()
-	Icon:GetText('duration'):SetText('')
-	Icon:Hide()
+  totemUpdates = nil
+  Icon:RemoveCallback()
+  Icon:GetText('duration'):SetText('')
+  Icon:Hide()
 end
 
 ---@param self table<string, any>
 local function onUpdate(self)
-	local remaining = endTime - GetTime()
+  local remaining = endTime - GetTime()
+  if remaining <= 0 then
+    stopCountdown()
+    return
+  end
 
-	if remaining <= 0 then
-		stopCountdown()
-		return
-	end
-
-	self:GetText('duration'):SetText(math.ceil(remaining))
+  -- Only write the text when the displayed number changes
+  local second = math.ceil(remaining)
+  if second ~= lastSecond then
+    lastSecond = second
+    self:GetText('duration'):SetText(second)
+  end
 end
 
 ---@param spellId number
 local function checkCast(_,_,_, spellId)
-	if spellId ~= SPELL_ID then return end
+  if spellId ~= SPELL_ID then return end
 
-	endTime = GetTime() + DURATION
-	totemUpdates = 0
-
-	local text = Icon:GetText('duration')
-	text:SetText(DURATION)
-
-	Icon:Show()
-	Icon:AddCallback(onUpdate)
+  endTime = GetTime() + DURATION
+  totemUpdates = 0
+  lastSecond = DURATION
+  Icon:GetText('duration'):SetText(DURATION)
+  Icon:Show()
+  Icon:AddCallback(onUpdate)
 end
 
 local function checkTotem()
-	if not totemUpdates then return end
+  if not totemUpdates then return end
 
-	totemUpdates = totemUpdates + 1
-	if totemUpdates >= 2 then stopCountdown() end
+  totemUpdates = totemUpdates + 1
+  if totemUpdates >= 2 then stopCountdown() end
 end
 
 local function checkSpecialization()
-	local specIndex = C_SpecializationInfo.GetSpecialization()
-	local specId 		= C_SpecializationInfo.GetSpecializationInfo(specIndex)
+  local specIndex = C_SpecializationInfo.GetSpecialization()
+  local specId    = C_SpecializationInfo.GetSpecializationInfo(specIndex)
+  local eligible  = specId == 250 or specId == 251 -- blood/frost
+  if eligible == isActive then return end
+  isActive = eligible
 
-	-- Only show for blood/frost
-	if specId == 250 or specId == 251 then
-		anchorToIcon()
-		addonMods.RegisterUnitEventHandler('UNIT_SPELLCAST_SUCCEEDED', 'player', checkCast)
-		addonMods.RegisterEventHandler('PLAYER_TOTEM_UPDATE', checkTotem)
-	else
-		stopCountdown()
-		addonMods.UnregisterUnitEventHandler('UNIT_SPELLCAST_SUCCEEDED', 'player', checkCast)
-		addonMods.UnregisterEventHandler('PLAYER_TOTEM_UPDATE', checkTotem)
-	end
+  if eligible then
+    addonMods.RegisterUnitEventHandler('UNIT_SPELLCAST_SUCCEEDED', 'player', checkCast)
+    addonMods.RegisterEventHandler('PLAYER_TOTEM_UPDATE', checkTotem)
+    for barKey in pairs(ns.barDataByKey) do anchorToIcon(barKey) end
+  else
+    currentIcon = nil
+    Icon:ClearAllPoints()
+    stopCountdown()
+    addonMods.UnregisterUnitEventHandler('UNIT_SPELLCAST_SUCCEEDED', 'player', checkCast)
+    addonMods.UnregisterEventHandler('PLAYER_TOTEM_UPDATE', checkTotem)
+  end
 end
 
 -- Event Registration
-hooksecurefunc(ns, 'LayoutCDMBar', function(calledBarKey) checkSpecialization() end)
+hooksecurefunc(ns, 'LayoutCDMBar', function(barKey) if isActive then anchorToIcon(barKey) end end)
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', checkSpecialization)
 addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', checkSpecialization)

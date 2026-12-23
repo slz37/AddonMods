@@ -5,6 +5,7 @@ if not EllesmereUI then return end
 local ns = EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
 if not ns then return end
 
+local overrideCache
 local PP    = EllesmereUI.PP
 local onePx = PP.mult
 
@@ -33,155 +34,144 @@ local specGroupOverrides  = {
 
 ---@return table<string, any>?
 local function specGroupOverride()
-	local specIndex = C_SpecializationInfo.GetSpecialization()
-	local specId 		= C_SpecializationInfo.GetSpecializationInfo(specIndex)
-  if not specId then return end
+  if overrideCache ~= nil then return overrideCache or nil end
 
-  local profiles = EllesmereUI.GetActiveProfileData()
-  local groups 	 = profiles.specOverrideGroups
-  if not groups then return end
+  local specIndex = C_SpecializationInfo.GetSpecialization()
+  if not specIndex then return end
 
-  for _, group in ipairs(groups) do
+  local specId  = C_SpecializationInfo.GetSpecializationInfo(specIndex)
+  local profile = EllesmereUI.GetActiveProfileData()
+  if not (specId and profile) then return end
+
+  overrideCache = false
+  for _, group in ipairs(profile.specOverrideGroups or {}) do
     local override = specGroupOverrides[group.name]
     if override then
       for _, id in ipairs(group.specs) do
-        if id == specId then return override end
+        if id == specId then
+          overrideCache = override
+          return override
+        end
       end
     end
   end
 end
 
 ---@param barName string
----@param barKey string
 ---@return number
-local function getRatio(barName, barKey)
-  local override = specGroupOverride()
-	
-	local ratio 	 = heightRatios[barName]
-	local allIcons = ns.cdmBarIcons and ns.cdmBarIcons[barKey]
-	if barName == 'Defensives' and #allIcons == 7 then ratio = override and override[barName] end
+local function getRatio(barName, iconCount)
+  if barName == 'Defensives' and iconCount == 7 then
+    local override = specGroupOverride()
+    if override and override[barName] then return override[barName] end
+  end
+  return heightRatios[barName]
+end
 
-  return ratio
+---@param icon Frame
+---@return boolean
+local function isDropped(icon)
+  local fc = ns._ecmeFC and ns._ecmeFC[icon]
+  return fc and (fc._cdStateShiftHidden or fc._missingActiveHidden)
+end
+
+---@param icon Frame
+---@return number
+local function scaleOf(icon)
+  local s = icon:GetScale() or 1
+  return s < 0.01 and 1 or s
 end
 
 ---@param barKey string
----@param pct number
-local function correctBarLayout(barKey, pct)
+local function applyBar(barKey)
+  local barData = ns.barDataByKey and ns.barDataByKey[barKey]
+  if not (barData and barData.enabled and barData.iconShape == 'cropped') then return end
+
   local frame    = ns.cdmBarFrames and ns.cdmBarFrames[barKey]
   local allIcons = ns.cdmBarIcons and ns.cdmBarIcons[barKey]
-  local barData  = ns.barDataByKey and ns.barDataByKey[barKey]
-  if not (frame and allIcons and barData and #allIcons > 0) then return end
-  if (barData.iconShape or 'none') ~= 'cropped' then return end
+  if not (frame and allIcons and #allIcons > 0) then return end
 
-  local grow    = barData.growDirection or 'CENTER'
-  local isHoriz = (grow == 'RIGHT' or grow == 'LEFT' or (grow == 'CENTER' and not barData.verticalOrientation))
-  if not isHoriz then return end
+  local grow = barData.growDirection or 'CENTER'
+  if not (grow == 'RIGHT' or grow == 'LEFT' or (grow == 'CENTER' and not barData.verticalOrientation)) then return end
 
-  local fcCache = ns._ecmeFC
-  local icons   = allIcons
-  if fcCache then
-    local filtered
-    for i = 1, #allIcons do
-      local sfc = fcCache[allIcons[i]]
-      if sfc and (sfc._cdStateShiftHidden or sfc._missingActiveHidden) then
-        if not filtered then
-          filtered = {}
-          for j = 1, i - 1 do filtered[j] = allIcons[j] end
-        end
-      elseif filtered then
-        filtered[#filtered + 1] = allIcons[i]
-      end
+  local pct = getRatio(barData.name, #allIcons)
+  if not pct then return end
+
+  local rawH  = math.floor((barData.iconSize or 36) * pct / 100 + 0.5)
+  local iconH = math.floor(rawH / onePx + 0.5) * onePx
+
+  local dirty = false
+  for i = 1, #allIcons do
+    local icon = allIcons[i]
+    if EllesmereUI.IS_122 == true and ns.CdmSkip(icon) then return end
+    if not isDropped(icon)
+      and math.abs(icon:GetHeight() * scaleOf(icon) - iconH) > onePx / 2 then
+      dirty = true
     end
-    if filtered then icons = filtered end
   end
-  if #icons == 0 then return end
+  if not dirty then return end
 
-  local ratio   = pct / 100
-  local rawH    = math.floor((barData.iconSize or 36) * ratio + 0.5)
-  local iconHPx = math.floor(rawH / onePx + 0.5)
-  local iconH   = iconHPx * onePx
-
-  local liveW = icons[1]:GetWidth()
-  if not liveW or liveW < 1 then liveW = barData.iconSize or 36 end
-
-  local iconWPx = math.floor(liveW / onePx + 0.5)
-  local iconW   = iconWPx * onePx
-
-  local spacingPx = math.floor((barData.spacing or 2) / onePx + 0.5)
-  local spacing   = spacingPx * onePx
-
-  local stride, effRows, topRowCount = ns.ComputeTopRowStride(barData, #icons)
-  local rowsReversed = ns.CDMRowsReversed(barData)
-
-  local stepW = iconW + spacing
-  local stepH = iconH + spacing
-
-  local bottomRowCount = #icons - topRowCount
-  if bottomRowCount < 0 then bottomRowCount = 0 end
-  local function RowIconCount(row)
-    if row == 0 then return topRowCount end
-    return bottomRowCount
+  local icons = {}
+  for i = 1, #allIcons do
+    if not isDropped(allIcons[i]) then icons[#icons + 1] = allIcons[i] end
   end
+
+  local iconW   = math.floor(icons[1]:GetWidth() * scaleOf(icons[1]) / onePx + 0.5) * onePx
+  local spacing = math.floor((barData.spacing or 2) / onePx + 0.5) * onePx
+
+  local stride, rows, topCount = ns.ComputeTopRowStride(barData, #icons)
+  local reversed     = ns.CDMRowsReversed(barData)
+  local stepW, stepH = iconW + spacing, iconH + spacing
 
   for i, icon in ipairs(icons) do
-    icon:SetHeight(iconH)
-
-    local col, row
-    if i <= topRowCount then
-      col, row = i - 1, 0
+    local col, row, rowCount
+    if i <= topCount then
+      col, row, rowCount = i - 1, 0, topCount
     else
-      local bIdx = i - topRowCount - 1
-      col, row = bIdx % stride, 1 + math.floor(bIdx / stride)
+      local idx = i - topCount - 1
+      col, row, rowCount = idx % stride, 1 + math.floor(idx / stride), #icons - topCount
     end
-    local vRow = rowsReversed and (effRows - 1 - row) or row
 
-    local rowCount  = RowIconCount(row)
-    local rowOffset = 0
-    if rowCount > 0 and rowCount < stride then rowOffset = math.floor((stride - rowCount) * stepW / 2 + 0.5) end
+    local vRow   = reversed and (rows - 1 - row) or row
+    local offset = rowCount < stride and math.floor((stride - rowCount) * stepW / 2 + 0.5) or 0
+    local s      = scaleOf(icon)
 
+    icon:SetHeight(iconH / s)
     icon:ClearAllPoints()
-    icon:SetPoint('TOPLEFT', frame, 'TOPLEFT', col * stepW + rowOffset, -(vRow * stepH))
+    icon:SetPoint('TOPLEFT', frame, 'TOPLEFT', (col * stepW + offset) / s, -(vRow * stepH) / s)
   end
 
-  frame:SetHeight(effRows * iconH + (effRows - 1) * spacing)
+  frame:SetHeight(rows * iconH + (rows - 1) * spacing)
 end
 
-local function applyCroppedHeightsNow()
-  if not ns.cdmBarIcons or not ns.barDataByKey then return end
-  for barKey in pairs(ns.cdmBarIcons) do
-    local barData = ns.barDataByKey[barKey]
-    local pct = barData and barData.name and getRatio(barData.name, barKey)
-    if pct then correctBarLayout(barKey, pct) end
-  end
+local function applyAll()
+  if not ns.cdmBarIcons then return end
+  for barKey in pairs(ns.cdmBarIcons) do applyBar(barKey) end
 end
 
-local pending = false
-local function reapplyCroppedHeights()
-  applyCroppedHeightsNow()
-  if pending then return end
-  pending = true
-  C_Timer.After(1, function()
-    pending = false
-    applyCroppedHeightsNow()
-  end)
+local function rebuilt()
+  overrideCache = nil
+  applyAll()
+end
+
+if ns.LayoutCDMBar then hooksecurefunc(ns, 'LayoutCDMBar', applyBar) end
+if ns.CollectAndReanchor then hooksecurefunc(ns, 'CollectAndReanchor', applyAll) end
+if ns.BuildAllCDMBars then hooksecurefunc(ns, 'BuildAllCDMBars', rebuilt) end
+if ns.FullCDMRebuild then hooksecurefunc(ns, 'FullCDMRebuild', rebuilt) end
+
+if ns.QueueShiftLayout then
+  hooksecurefunc(ns, 'QueueShiftLayout', function(barKey) if barKey then C_Timer.After(0, function() applyBar(barKey) end) end end)
 end
 
 local function playerEnteringWorld()
   addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', playerEnteringWorld)
-  C_Timer.After(2, applyCroppedHeightsNow)
+  C_Timer.After(2, rebuilt)
 end
 
 local function specChanged()
-	-- Wait for CDM rebuild
-  C_Timer.After(0.5, reapplyCroppedHeights)
-  C_Timer.After(2, applyCroppedHeightsNow)
+  overrideCache = nil
+  C_Timer.After(0.5, applyAll)
+  C_Timer.After(2, rebuilt)
 end
 
-if ns.BuildAllCDMBars then hooksecurefunc(ns, 'BuildAllCDMBars', reapplyCroppedHeights) end
-if ns.LayoutCDMBar then hooksecurefunc(ns, 'LayoutCDMBar', reapplyCroppedHeights) end
-if ns.CollectAndReanchor then hooksecurefunc(ns, 'CollectAndReanchor', reapplyCroppedHeights) end
-if ns.FullCDMRebuild then hooksecurefunc(ns, 'FullCDMRebuild', reapplyCroppedHeights) end
-
--- Event Registration
 addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', playerEnteringWorld)
 addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', specChanged)

@@ -14,6 +14,8 @@ local BASE_SPELL_ID = 17
 local AURA_ID       = 65081
 local ICON_ID       = 135940
 
+local currentIcon
+
 local DurationFormatter = C_StringUtil.CreateNumericRuleFormatter()
 DurationFormatter:SetBreakpoints({
 	{threshold = 0,     format = '%d'},
@@ -80,14 +82,6 @@ Container:AddAuraGroup('pws', 'HELPFUL|PLAYER', {
 	end,
 })
 
----@param displayName string
----@return string?
-local function findBarKeyByName(displayName)
-  for key, barData in pairs(ns.barDataByKey) do
-    if barData.name == displayName then return key end
-  end
-end
-
 ---@param barKey string
 ---@return table<string, any>?
 local function findIconForSpell(barKey)
@@ -102,21 +96,22 @@ local function findIconForSpell(barKey)
   end
 end
 
-local currentIcon = nil
-
-local function anchorToIcon()
-  local barKey = findBarKeyByName('Utility (Hidden)')
-  if not barKey then return end
+---@param barKey string
+local function anchorToIcon(barKey)
+  local barData = ns.barDataByKey[barKey]
+  if not (barData and barData.name == 'Utility (Hidden)') then return end
 
   local icon = findIconForSpell(barKey)
-  if not icon then return end
+  if icon == currentIcon then return end
 
-  if icon ~= currentIcon then
-    Container:ClearAllPoints()
-    Container:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0)
-    currentIcon = icon
-  end
+  currentIcon = icon
+  Container:ClearAllPoints()
+  if icon then Container:SetPoint('BOTTOM', icon, 'BOTTOM', 0, 0) end
 end
 
-hooksecurefunc(ns, 'LayoutCDMBar', function(calledBarKey) anchorToIcon() end)
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
+local function anchorAll()
+  for barKey in pairs(ns.barDataByKey) do anchorToIcon(barKey) end
+end
+
+hooksecurefunc(ns, 'LayoutCDMBar', anchorToIcon)
+addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorAll)

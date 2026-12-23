@@ -10,6 +10,7 @@ local POS_X, POS_Y = 0, 0
 local ANCHOR_POINT = 'TOPLEFT'
 
 local ns = EllesmereUI and EllesmereUI._ModuleNS and EllesmereUI._ModuleNS['EllesmereUICooldownManager']
+if not ns then return end
 
 local STATS = {
 	{cr = 9,  name = STAT_CRITICAL_STRIKE, short = 'C', color = {1, 0.820, 0}},
@@ -41,6 +42,7 @@ holder:SetSize(1, 1)
 holder:SetPoint('CENTER', UIParent, 'CENTER', 0, 0)
 holder:SetFrameStrata('HIGH')
 holder:SetFrameLevel(100)
+holder:Hide() -- stays hidden until a potion icon is found
 
 local labels = {}
 for i, s in ipairs(STATS) do
@@ -53,7 +55,10 @@ for i, s in ipairs(STATS) do
 	labels[i] = fs
 end
 
+local lastShown
 local function Show(i)
+	if i == lastShown then return end
+	lastShown = i
 	for s = 1, N do labels[s]:SetAlpha(s == i and 1 or 0) end
 end
 
@@ -113,12 +118,21 @@ local function ReadHidden()
 	for s = 1, N do labels[s]:SetAlpha(alphas[s]) end
 end
 
-local waiting = false
+local waiting, queued = false, false
+
+local function Settle()
+	waiting = false
+	-- Skip if a normal comparison has run since this was scheduled
+	if not lastShown then pcall(ReadHidden) end
+end
 
 local function Update()
+	queued = false
+	if not holder:IsShown() then return end
+
 	local hidden = false
-	for i, s in ipairs(STATS) do
-		local v = GetCombatRating(s.cr)
+	for i = 1, N do
+		local v = GetCombatRating(STATS[i].cr)
 		vals[i] = v
 		if issecretvalue(v) then hidden = true end
 	end
@@ -133,73 +147,95 @@ local function Update()
 	end
 
 	-- Ratings are secret: let the game's layout engine compare them.
+	lastShown = nil
 	if not bars then BuildRuler() end
 	for i = 1, N do bars[i]:SetValue(vals[i]) end
 	for p, pr in ipairs(PAIRS) do revs[p]:SetValue(vals[pr[2]]) end
 	if not waiting then
 		waiting = true
-		C_Timer.After(SETTLE, function()
-			waiting = false
-			pcall(ReadHidden)
-		end)
+		C_Timer.After(SETTLE, Settle)
 	end
 end
 
-local queued = false
 local function Queue()
-	if queued then return end
+	if queued or not holder:IsShown() then return end
 	queued = true
-	C_Timer.After(0.05, function()
-		queued = false
-		Update()
-	end)
+	C_Timer.After(0.05, Update)
 end
 
+local potionIds
 local function isPotionKey(id)
-	for _, p in ipairs(ns.CDM_ITEM_PRESETS or {}) do
-		if p.potFamily and p.itemID and -p.itemID == id then return true end
+	if not potionIds then
+		if not ns.CDM_ITEM_PRESETS then return false end
+		potionIds = {}
+		for _, p in ipairs(ns.CDM_ITEM_PRESETS) do
+			if p.potFamily and p.itemID then potionIds[-p.itemID] = true end
+		end
 	end
-	return false
+	return potionIds[id]
 end
 
-local function findPotionIcon()
-	for _, icons in pairs(ns.cdmBarIcons or {}) do
-		for _, icon in ipairs(icons) do
-			local fc = ns._ecmeFC[icon]
-			local sid = fc and fc.spellID
-			if icon._isItemPresetFrame and type(sid) == 'number'
-				and not issecretvalue(sid) and isPotionKey(sid) then
-				return icon
-			end
+local function findPotionIn(barKey)
+	local icons = ns.cdmBarIcons and ns.cdmBarIcons[barKey]
+	if not icons then return end
+	for _, icon in ipairs(icons) do
+		local fc = icon._isItemPresetFrame and ns._ecmeFC[icon]
+		local sid = fc and fc.spellID
+		if type(sid) == 'number' and not issecretvalue(sid) and isPotionKey(sid) then
+			return icon
 		end
 	end
 end
 
-local currentIcon
-local function anchorToIcon()
-	local icon = findPotionIcon()
+local currentIcon, currentBar
+
+local function setIcon(icon, barKey)
+	currentBar = icon and barKey
+	if icon == currentIcon then return end
+	currentIcon = icon
+	holder:ClearAllPoints()
 	if not icon then
-		currentIcon = nil
 		holder:Hide()
 		return
 	end
-	holder:Show()
-	if icon == currentIcon then return end
-	holder:ClearAllPoints()
 	holder:SetPoint(ANCHOR_POINT, icon, ANCHOR_POINT, POS_X, POS_Y)
-	currentIcon = icon
+	holder:Show()
+	Queue()
+end
+
+local function findAnywhere()
+	for barKey in pairs(ns.cdmBarIcons or {}) do
+		local icon = findPotionIn(barKey)
+		if icon then return setIcon(icon, barKey) end
+	end
+	setIcon(nil)
+end
+
+local function onLayout(barKey)
+	-- Already anchored: only the potion's own bar matters
+	if currentBar and barKey ~= currentBar then return end
+
+	local icon = findPotionIn(barKey)
+	if icon then
+		setIcon(icon, barKey)
+	elseif currentBar then
+		findAnywhere() -- it left this bar
+	end
+end
+
+local function onEnteringWorld()
+	findAnywhere()
+	Queue()
 end
 
 -- Event Registration
-hooksecurefunc(ns, 'LayoutCDMBar', anchorToIcon)
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', anchorToIcon)
+hooksecurefunc(ns, 'LayoutCDMBar', onLayout)
+addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', onEnteringWorld)
 
-addonMods.RegisterEventHandler('PLAYER_ENTERING_WORLD', Queue)
-addonMods.RegisterEventHandler('COMBAT_RATING_UPDATE', Queue)
-addonMods.RegisterEventHandler('MASTERY_UPDATE', Queue)
-addonMods.RegisterEventHandler('PLAYER_EQUIPMENT_CHANGED', Queue)
-addonMods.RegisterEventHandler('TRAIT_CONFIG_UPDATED', Queue)
-addonMods.RegisterEventHandler('PLAYER_REGEN_ENABLED', Queue)
-addonMods.RegisterEventHandler('PLAYER_REGEN_DISABLED', Queue)
+local events = {
+	'COMBAT_RATING_UPDATE', 'MASTERY_UPDATE', 'PLAYER_EQUIPMENT_CHANGED',
+	'TRAIT_CONFIG_UPDATED', 'PLAYER_REGEN_ENABLED', 'PLAYER_REGEN_DISABLED',
+	'ACTIVE_TALENT_GROUP_CHANGED',
+}
+for _, event in ipairs(events) do addonMods.RegisterEventHandler(event, Queue) end
 addonMods.RegisterUnitEventHandler('UNIT_AURA', 'player', Queue)
-addonMods.RegisterEventHandler('ACTIVE_TALENT_GROUP_CHANGED', Queue)
