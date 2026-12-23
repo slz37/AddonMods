@@ -13,7 +13,7 @@ local VALID_SPECS = {
 	[267] = true, -- Destruction
 }
 
-local PetTarget = PetFrame:CreateFontString()
+local PetTarget = UIParent:CreateFontString()
 PetTarget:SetFont(font, 12, fontFlags)
 
 local function checkPetTarget()
@@ -45,6 +45,7 @@ end
 local function playerEnteringWorld()
 	local PetFrame = _G['EllesmereUIUnitFrames_Pet']._textOverlay
 	PetTarget:SetPoint('CENTER', PetFrame, 'CENTER', 0, 0)
+	PetTarget:SetParent(PetFrame)
 	checkSpec()
 
 	addonMods.UnregisterEventHandler('PLAYER_ENTERING_WORLD', playerEnteringWorld)
