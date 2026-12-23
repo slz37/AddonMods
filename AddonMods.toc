@@ -65,6 +65,8 @@ WeakAuras\Icons\General\ExternalDefensives.lua
 WeakAuras\Icons\General\MissingRaidBuffs.lua
 WeakAuras\Icons\General\RaidBuffReminders.lua
 
+WeakAuras\Icons\DH\RT.lua
+
 WeakAuras\Icons\DK\RaiseDead.lua
 WeakAuras\Icons\DK\SoulReaper.lua
 
